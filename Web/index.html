@@ -73,14 +73,14 @@
   </form>
   <form method="dialog"><button type="submit">닫기</button></form>
 </dialog>
-<dialog id="install-dialog" aria-labelledby="install-title">
-  <h2 id="install-title">과일팡을 설치할까요?</h2>
-  <p id="install-message">바탕화면에 바로가기를 추가해 더 편하게 플레이할 수 있어요.</p>
-  <div class="install-actions">
-    <button id="install-later" type="button">나중에</button>
-    <button id="install-confirm" class="install-primary" type="button">과일팡 설치하기(바탕화면 바로가기)</button>
+<aside id="pwa-install-banner" class="pwa-install-banner" aria-label="과일팡 설치" hidden>
+  <div class="pwa-install-copy">
+    <span class="pwa-install-message"><span class="pwa-install-icon" aria-hidden="true">📲</span> 홈 화면에 추가하면 앱처럼 바로 열려요</span>
+    <span id="pwa-install-help" class="pwa-install-help" hidden>Safari 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 선택하세요.</span>
   </div>
-</dialog>
+  <button id="pwa-install-action" class="pwa-install-action" type="button">홈 화면에 추가</button>
+  <button id="pwa-install-close" class="pwa-install-close" type="button" aria-label="설치 안내 닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</aside>
 <main id="game-screen" hidden>
 <header aria-label="게임 메뉴">
   <div class="controls">

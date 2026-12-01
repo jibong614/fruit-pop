@@ -21,7 +21,7 @@ Windows x64 배포 폴더를 다시 만들려면 다음을 실행하세요.
 
 정적 호스팅에는 Web 폴더의 파일을 웹 루트에 그대로 올리세요. index.html과 assets 폴더의 상대 경로를 유지하세요. GitHub Pages에 반영하기 전에는 WORK_HANDOFF.md의 확인 항목을 검토하세요.
 
-웹에는 PWA 설치 지원이 포함되어 있습니다. HTTPS 호스팅에서 설치할 수 있으며, Android/Chrome에서는 설치 안내가 표시되고 iPhone/iPad Safari에서는 공유 메뉴에서 “홈 화면에 추가”를 선택합니다. 설치 후에는 방문한 리소스를 오프라인 캐시에 저장합니다.
+웹에는 PWA 설치 지원이 포함되어 있습니다. HTTPS 호스팅에서 설치할 수 있으며, 설치 가능한 모바일 브라우저에서는 화면 아래쪽에 설치 배너가 표시됩니다. iPhone/iPad Safari에서는 배너의 안내에 따라 공유 메뉴에서 “홈 화면에 추가”를 선택합니다. 설치 후에는 방문한 리소스를 오프라인 캐시에 저장합니다.
 
 모드별 배경음악은 Web/assets/bgm-basic.mp3와 Web/assets/bgm-switch.mp3입니다. 기본 모드는 Pixabay의 “Puzzle Game Loop - Bright Casual Video Game Music”(Cyberwave-Orchestra), 스위치 모드는 사용자가 제공한 원본 배경음을 사용합니다. Pixabay 곡의 상세 라이선스와 출처는 Web/assets/bg-music-license.txt에 기록되어 있습니다. Windows 앱에서는 모드가 바뀌면 해당 음악으로 전환하고 반복 재생합니다. 브라우저에서 자동 재생이 제한되면 첫 조작으로 재생이 시작됩니다. 상단의 배경음 및 효과음 버튼으로 각각 조절할 수 있습니다.
 
