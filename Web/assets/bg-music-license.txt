@@ -1,0 +1,8 @@
+Basic mode track: Puzzle Game Loop - Bright Casual Video Game Music
+Author: Cyberwave-Orchestra
+Source page: https://pixabay.com/music/main-title-puzzle-game-loop-bright-casual-video-game-music-249201/
+Source audio: https://cdn.pixabay.com/audio/2024/10/10/audio_2290aa59a9.mp3
+License: Pixabay Content License (free use; see the source page for current terms)
+
+Switch mode track: bgm-switch.mp3
+Source: User-provided bgm.mp3, kept as the original for the Switch mode.

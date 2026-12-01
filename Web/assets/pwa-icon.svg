@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3ca79"/><stop offset="1" stop-color="#aa6d3b"/></linearGradient>
+    <radialGradient id="fruit" cx=".35" cy=".25" r=".8"><stop stop-color="#ff7183"/><stop offset="1" stop-color="#c52245"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="284" r="164" fill="url(#fruit)" stroke="#8b2632" stroke-width="15"/>
+  <path d="M254 116c4-40 34-64 76-68-5 43-29 67-76 68Z" fill="#5eac41" stroke="#347a33" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M253 119c-8-32-28-49-58-54 2 34 22 54 58 54Z" fill="#7cca55" stroke="#347a33" stroke-width="12" stroke-linejoin="round"/>
+  <ellipse cx="204" cy="270" rx="18" ry="25" fill="#542d36"/><ellipse cx="309" cy="270" rx="18" ry="25" fill="#542d36"/>
+  <path d="M226 327q30 34 60 0" fill="none" stroke="#542d36" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="168" cy="321" rx="26" ry="13" fill="#ff9c91" opacity=".8"/><ellipse cx="344" cy="321" rx="26" ry="13" fill="#ff9c91" opacity=".8"/>
+</svg>

@@ -106,27 +106,31 @@ public partial class MainWindow : Window
             return;
         }
 
-        switch (message)
+        if (message.StartsWith("bgm:play", StringComparison.Ordinal))
         {
-            case "bgm:play":
-                musicRequested = true;
-                if (music.Source is null)
-                {
-                    var file = Path.Combine(AppContext.BaseDirectory, "Web", "assets", "bgm.mp3");
-                    music.Open(new Uri(file));
-                    music.Play();
-                }
-                else
-                {
-                    music.Play();
-                    if (music.NaturalDuration.HasTimeSpan)
-                        GameView.CoreWebView2?.PostWebMessageAsString("bgm:playing");
-                }
-                break;
-            case "bgm:pause":
-                musicRequested = false;
-                music.Pause();
-                break;
+            var mode = message.EndsWith(":switch", StringComparison.Ordinal) ? "switch" : "basic";
+            var file = Path.Combine(AppContext.BaseDirectory, "Web", "assets", $"bgm-{mode}.mp3");
+            musicRequested = true;
+            if (music.Source is null || !string.Equals(music.Source.LocalPath, file, StringComparison.OrdinalIgnoreCase))
+            {
+                music.Stop();
+                music.Close();
+                music.Open(new Uri(file));
+                music.Play();
+            }
+            else
+            {
+                music.Play();
+                if (music.NaturalDuration.HasTimeSpan)
+                    GameView.CoreWebView2?.PostWebMessageAsString("bgm:playing");
+            }
+            return;
+        }
+
+        if (message == "bgm:pause")
+        {
+            musicRequested = false;
+            music.Pause();
         }
     }
 

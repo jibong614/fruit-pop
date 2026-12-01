@@ -1,12 +1,16 @@
 'use strict';
 const W = 480, H = 690, LEFT = 15, RIGHT = 465, FLOOR = 677, LINE = 166, TOP = 96;
 const SKIN_KEY = 'fruit-pop-game-skin';
+const SCORE_MODE_KEY = 'fruit-pop-score-mode';
 const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
 let gameSkin = 'basic';
+let scoringMode = 'basic';
 let switchUnlocked = false;
 try {
   const savedSkin = localStorage.getItem(SKIN_KEY);
+  const savedScoringMode = localStorage.getItem(SCORE_MODE_KEY);
   switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
+  if(savedScoringMode === 'unlimited') scoringMode = 'unlimited';
   if(savedSkin === 'switch'){
     gameSkin = 'switch';
     localStorage.setItem(SWITCH_UNLOCK_KEY,'yes');
@@ -77,24 +81,14 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 let bodies, effects, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, ended, shake, bag;
-const musicButton = document.querySelector('#music');
-const musicIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 22V8l14-4v14M12 13l14-4"/><ellipse cx="8.5" cy="23" rx="3.5" ry="2.5" fill="currentColor"/><ellipse cx="22.5" cy="19" rx="3.5" ry="2.5" fill="currentColor"/></svg>';
-const speakerIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 13v6h5l7 6V7l-7 6H5Z"/><path d="M21 12c3 2.3 3 5.7 0 8"/><path d="M24 9c5 3.8 5 10.2 0 14"/></svg>';
-const resetIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6.15 14.26A10 10 0 0 1 23.07 8.93L25 11m0-6v6h-6M25.85 17.74A10 10 0 0 1 8.93 23.07L7 21m0 6v-6h6"/></svg>';
-const menuIcon = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8h22M5 16h22M5 24h22"/></svg>';
-function updateIconButton(button, icon, crossed, label){
-  button.innerHTML=icon+(crossed?'<svg class="icon-slash" viewBox="0 0 32 32" aria-hidden="true"><path d="m6 6 20 20"/></svg>':'');
-  button.setAttribute('aria-label',label);
-  button.title=label;
-}
-
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
-const musicPlayer = desktopMusic ? null : new Audio('assets/bgm.mp3');
+let musicPlayer = desktopMusic ? null : new Audio('assets/bgm-basic.mp3');
 const AUDIO_SETTINGS_KEY = 'fruit-pop-audio-settings';
 let musicEnabled = true;
 let musicVolume = .35;
 let musicState = 'waiting';
 let desktopMusicRequested = false;
+let debugEnabled = false;
 let lastMerge, combo, audio, effectsGain, sound = true, pointer = null;
 try {best = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0} catch {}
 try {
@@ -115,6 +109,26 @@ function applyMusicVolume(){
   } else {
     musicPlayer.volume = musicVolume;
   }
+}
+function setBrowserMusicTrack(){
+  if(desktopMusic){
+    desktopMusicRequested = false;
+    if(musicEnabled){
+      setMusicState('waiting');
+      startMusic();
+    } else {
+      desktopMusic.postMessage('bgm:pause');
+    }
+    return;
+  }
+  const shouldResume = musicEnabled && musicPlayer && !musicPlayer.paused;
+  musicPlayer?.pause();
+  musicPlayer = new Audio(gameSkin === 'switch' ? 'assets/bgm-switch.mp3' : 'assets/bgm-basic.mp3');
+  musicPlayer.loop = true;
+  musicPlayer.addEventListener('playing',()=>{if(musicEnabled)setMusicState('playing')});
+  musicPlayer.addEventListener('error',()=>{if(musicEnabled)setMusicState('error')});
+  applyMusicVolume();
+  if(shouldResume || musicEnabled) startMusic();
 }
 function takeFruit(){
   if (!bag.length) {
@@ -170,22 +184,13 @@ function unlockAudio(){
 }
 function setMusicState(state){
   musicState = state;
-  const labels = {
-    waiting: '배경음 재생',
-    playing: '배경음 켬',
-    paused: '배경음 켜기',
-    error: '배경음 재생 오류'
-  };
-  const playing=state==='playing';
-  updateIconButton(musicButton,musicIcon,!playing,playing?'배경음 끄기':labels[state]);
-  musicButton.setAttribute('aria-pressed', String(playing));
 }
 function startMusic(){
   if(!musicEnabled) return;
   if(desktopMusic){
     if(desktopMusicRequested) return;
     desktopMusicRequested = true;
-    desktopMusic.postMessage('bgm:play');
+    desktopMusic.postMessage('bgm:play:'+gameSkin);
     return;
   }
   if(!musicPlayer.paused) return;
@@ -238,6 +243,7 @@ function merge(a,b){
   const gain = scoreMerge(a.level,drop);
   const chain = drop ? drop.merges : 1;
   const streak = Math.max(combo,chain);
+  const createsWatermelon = !doubleWatermelon && nextLevel===fruit.length-1;
   a.dead=true;
   b.dead=true;
   if(!doubleWatermelon){
@@ -246,6 +252,15 @@ function merge(a,b){
     created.entered=a.entered || b.entered;
     created.drop=drop;
     bodies.push(created);
+    if(createsWatermelon){
+      const count=reduce?12:32;
+      const puffs=Array.from({length:count},(_,i)=>{
+        const angle=Math.PI*2*i/count+Math.random()*.18;
+        const speed=45+Math.random()*145;
+        return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed*.72-28-Math.random()*55,delay:Math.random()*.045,size:.75+Math.random()*1.15};
+      });
+      effects.push({type:'watermelon-smoke',x,y,r,age:0,puffs});
+    }
   }
   score+=gain;
   if(score>best){
@@ -273,7 +288,8 @@ function walls(p){
 function contact(a,b,checkMerge){
   const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
   if(d2>sum*sum) return;
-  if(checkMerge && a.level===b.level){
+  const watermelonPair = a.level===fruit.length-1;
+  if(checkMerge && a.level===b.level && !(watermelonPair && scoringMode==='basic')){
     merge(a,b); return;
   }
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
@@ -344,6 +360,31 @@ function tick(dt){
 }
 function ellipse(c,x,y,rx,ry,color,rotation=0){
   c.beginPath();c.ellipse(x,y,rx,ry,rotation,0,Math.PI*2);c.fillStyle=color;c.fill();
+}
+function paintWatermelonSmoke(c,fx){
+  const lifetime=.48;
+  // A quick impact ring makes the burst read clearly before the smoke spreads.
+  if(fx.age<.16){
+    const ringProgress=fx.age/.16;
+    c.save();
+    c.globalAlpha=(1-ringProgress)*.85;
+    c.beginPath();
+    c.arc(fx.x,fx.y,fx.r*(.48+ringProgress*.82),0,Math.PI*2);
+    c.strokeStyle='#fff4c6';
+    c.lineWidth=Math.max(2,fx.r*(.12*(1-ringProgress)+.025));
+    c.stroke();
+    c.restore();
+  }
+  for(const puff of fx.puffs){
+    const t=clamp((fx.age-puff.delay)/lifetime,0,1);
+    if(t<=0) continue;
+    const alpha=Math.pow(1-t,1.05)*.78;
+    const px=fx.x+puff.vx*t;
+    const py=fx.y+puff.vy*t-fx.r*.12*t;
+    const size=fx.r*(.12+puff.size*.34*t);
+    ellipse(c,px,py,size*1.22,size*.9,`rgba(226,218,197,${alpha})`);
+    ellipse(c,px-size*.18,py-size*.17,size*.62,size*.5,`rgba(255,248,225,${alpha*.82})`);
+  }
 }
 function paintClassicFruit(c,x,y,r,level,angle,scale=1,worried=false){
   const [light,dark] = CLASSIC_PALETTE[level];
@@ -500,6 +541,10 @@ function render(){
     paintFruit(gfx,p.x+trembleX,p.y+trembleY,p.r,p.level,p.angle+tilt,scale,false,overflowWarning);
   }
   for(const f of effects){
+    if(f.type==='watermelon-smoke'){
+      paintWatermelonSmoke(gfx,f);
+      continue;
+    }
     const v=f.age; if(v<0)continue;
     gfx.save();
     gfx.globalAlpha=Math.max(0,1-v/.42);
@@ -524,7 +569,7 @@ function render(){
 function aimAt(e){const box=game.getBoundingClientRect();aim=clamp((e.clientX-box.left)*W/box.width,LEFT,RIGHT);}
 game.addEventListener('pointerdown',e=>{
   if(e.button!==0 || pointer!==null || ended)return;
-  pointer=e.pointerId;game.setPointerCapture(pointer);aimAt(e);unlockAudio();
+  pointer=e.pointerId;game.focus({preventScroll:true});game.setPointerCapture(pointer);aimAt(e);unlockAudio();
 });
 game.addEventListener('pointermove',e=>{
   if(e.pointerId===pointer || (pointer===null && e.pointerType==='mouse'))aimAt(e);
@@ -535,7 +580,15 @@ game.addEventListener('pointerup',e=>{
 });
 game.addEventListener('pointercancel',e=>{if(e.pointerId===pointer)pointer=null;});
 window.addEventListener('keydown',e=>{
-  if(!gameRunning || ended || e.altKey || e.ctrlKey || e.metaKey || e.target?.closest?.('button'))return;
+  if(!gameRunning || ended || e.altKey || e.ctrlKey || e.metaKey || e.target?.closest?.('button,input,textarea,select,[contenteditable="true"],[role="menu"]'))return;
+  if(debugEnabled && /^[1-9]$/.test(e.key)){
+    const debugLevels=[null,0,1,2,3,4,5,6,7,9];
+    active=debugLevels[Number(e.key)];
+    readyAt=clock;
+    updateHud();
+    e.preventDefault();
+    return;
+  }
   if(e.key==='ArrowLeft' || e.key==='ArrowRight'){
     e.preventDefault();aim=clamp(aim+(e.key==='ArrowLeft'?-12:12),LEFT,RIGHT);
     unlockAudio();
@@ -551,15 +604,7 @@ if(desktopMusic){
       setMusicState('error');
     }
   });
-} else {
-  musicPlayer.loop = true;
-  musicPlayer.addEventListener('playing', ()=>{
-    if(musicEnabled) setMusicState('playing');
-  });
-  musicPlayer.addEventListener('error', ()=>{
-    if(musicEnabled) setMusicState('error');
-  });
-}
+} else setBrowserMusicTrack();
 function setMusicEnabled(enabled){
   musicEnabled = enabled;
   saveAudioSettings();
@@ -577,23 +622,7 @@ function setMusicEnabled(enabled){
   }
   setMusicState('paused');
 }
-musicButton.addEventListener('click', ()=>{
-  setMusicEnabled(!musicEnabled || musicState==='waiting' || musicState==='error');
-});
-const soundButton = document.querySelector('#sound');
-function syncSoundButton(){
-  updateIconButton(soundButton,speakerIcon,!sound,sound?'효과음 끄기':'효과음 켜기');
-  soundButton.setAttribute('aria-pressed',String(sound));
-}
-soundButton.addEventListener('click',()=>{
-  sound=!sound;
-  saveAudioSettings();
-  syncSettings();
-  syncSoundButton();
-  if(effectsGain) effectsGain.gain.value = sound ? 1 : 0;
-  if(sound) unlockAudio();
-});
-for(const id of ['#reset','#again'])document.querySelector(id).addEventListener('click',()=>{
+document.querySelector('#again').addEventListener('click',()=>{
   reset();
   unlockAudio();
   game.focus();
@@ -617,14 +646,6 @@ startButton.addEventListener('click', ()=>{
   game.focus();
   unlockAudio();
 });
-document.querySelector('#back-menu').addEventListener('click', ()=>{
-  gameRunning = false;
-  pointer = null;
-  gameScreen.hidden = true;
-  startMenu.hidden = false;
-  startButton.focus();
-});
-
 const settingsDialog = document.querySelector('#settings-dialog');
 const settingsMusic = document.querySelector('#settings-music');
 const settingsSound = document.querySelector('#settings-sound');
@@ -632,6 +653,7 @@ const volumeSlider = document.querySelector('#music-volume');
 const volumeValue = document.querySelector('#music-volume-value');
 
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
+const scoreModeChoices = document.querySelectorAll('input[name="score-mode"]');
 const skinPasswordForm = document.querySelector('#skin-password-form');
 const skinPassword = document.querySelector('#skin-password');
 const skinPasswordError = document.querySelector('#skin-password-error');
@@ -661,9 +683,11 @@ function applyGameSkin(){
   if(gameRunning) updateHud();
 }
 function chooseGameSkin(skin){
+  if(gameSkin === skin) return;
   gameSkin = skin;
   try {localStorage.setItem(SKIN_KEY,skin)} catch {}
   applyGameSkin();
+  setBrowserMusicTrack();
 }
 function closeSkinPassword(){
   skinPasswordForm.reset();
@@ -704,6 +728,15 @@ document.querySelector('#skin-cancel').addEventListener('click',()=>{
 settingsDialog.addEventListener('close',closeSkinPassword);
 applyGameSkin();
 
+for(const choice of scoreModeChoices){
+  choice.checked=choice.value===scoringMode;
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    scoringMode=choice.value==='unlimited'?'unlimited':'basic';
+    try {localStorage.setItem(SCORE_MODE_KEY,scoringMode)} catch {}
+  });
+}
+
 for(const button of document.querySelectorAll('[data-open-settings]')){
   button.addEventListener('click',()=>settingsDialog.showModal());
 }
@@ -717,19 +750,120 @@ function syncSettings(){
   volumeValue.textContent=volumeSlider.value+'%';
 }
 settingsMusic.addEventListener('click',()=>setMusicEnabled(!musicEnabled));
-settingsSound.addEventListener('click',()=>soundButton.click());
+settingsSound.addEventListener('click',()=>{
+  sound=!sound;
+  saveAudioSettings();
+  syncSettings();
+  if(effectsGain) effectsGain.gain.value = sound ? 1 : 0;
+  if(sound) unlockAudio();
+});
 volumeSlider.addEventListener('input',()=>{
   musicVolume=Number(volumeSlider.value)/100;
   applyMusicVolume();
   saveAudioSettings();
   syncSettings();
 });
-settingsDialog.addEventListener('close',()=>syncSettings());
+settingsDialog.addEventListener('close',()=>{
+  syncSettings();
+  if(gameRunning && !ended) game.focus({preventScroll:true});
+});
 syncSettings();
-updateIconButton(document.querySelector('#reset'),resetIcon,false,'새 게임');
-updateIconButton(document.querySelector('#back-menu'),menuIcon,false,'메뉴');
 setMusicState(musicEnabled ? 'waiting' : 'paused');
-syncSoundButton();
+
+const debugToggle = document.querySelector('#debug-toggle');
+const debugStatus = document.querySelector('#debug-status');
+const debugHelp = document.querySelector('#debug-help');
+const debugPasswordForm = document.querySelector('#debug-password-form');
+const debugPassword = document.querySelector('#debug-password');
+const debugPasswordError = document.querySelector('#debug-password-error');
+function syncDebugMode(){
+  debugStatus.textContent=debugEnabled?'켜짐 · 숫자 1–8로 크기 선택, 9로 멜론 선택':'꺼짐';
+  debugHelp.hidden=!debugEnabled;
+  debugToggle.textContent=debugEnabled?'디버그 모드 끄기':'디버그 모드 켜기';
+  debugToggle.setAttribute('aria-pressed',String(debugEnabled));
+  document.body.toggleAttribute('data-debug-mode',debugEnabled);
+}
+debugToggle.addEventListener('click',()=>{
+  if(debugEnabled){
+    debugEnabled=false;
+    debugPasswordForm.hidden=true;
+    syncDebugMode();
+  } else {
+    debugPasswordError.hidden=true;
+    debugPasswordForm.hidden=false;
+    debugPassword.focus();
+  }
+});
+debugPasswordForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(debugPassword.value!=='gwpass'){
+    debugPasswordError.hidden=false;
+    debugPassword.setAttribute('aria-invalid','true');
+    debugPassword.select();
+    return;
+  }
+  debugEnabled=true;
+  debugPasswordForm.reset();
+  debugPasswordError.hidden=true;
+  debugPassword.removeAttribute('aria-invalid');
+  debugPasswordForm.hidden=true;
+  syncDebugMode();
+});
+document.querySelector('#debug-cancel').addEventListener('click',()=>{
+  debugPasswordForm.reset();
+  debugPasswordError.hidden=true;
+  debugPassword.removeAttribute('aria-invalid');
+  debugPasswordForm.hidden=true;
+});
+syncDebugMode();
+
+const gameMenuToggle = document.querySelector('#game-menu-toggle');
+const gameMenu = document.querySelector('#game-menu');
+function closeGameMenu(){
+  gameMenu.hidden = true;
+  gameMenuToggle.setAttribute('aria-expanded','false');
+}
+function placeGameMenu(){
+  if(gameMenu.hidden) return;
+  const anchor=gameMenuToggle.getBoundingClientRect();
+  const menuWidth=Math.min(164,window.innerWidth-16);
+  const left=clamp(anchor.right-menuWidth,8,window.innerWidth-menuWidth-8);
+  gameMenu.style.left=left+'px';
+  gameMenu.style.top=(anchor.bottom+6)+'px';
+}
+gameMenuToggle.addEventListener('click',event=>{
+  event.stopPropagation();
+  gameMenu.hidden = !gameMenu.hidden;
+  gameMenuToggle.setAttribute('aria-expanded',String(!gameMenu.hidden));
+  if(!gameMenu.hidden) placeGameMenu();
+});
+window.addEventListener('resize',placeGameMenu);
+document.addEventListener('click',event=>{
+  if(!gameMenu.hidden && !gameMenu.contains(event.target) && !gameMenuToggle.contains(event.target)) closeGameMenu();
+});
+document.addEventListener('keydown',event=>{
+  if(event.key === 'Escape' && !gameMenu.hidden){closeGameMenu();gameMenuToggle.focus();}
+});
+gameMenu.addEventListener('click',event=>{
+  const action=event.target.closest('[data-game-action]')?.dataset.gameAction;
+  if(!action) return;
+  closeGameMenu();
+  if(action === 'new'){
+    reset();
+    unlockAudio();
+    game.focus();
+  } else if(action === 'home'){
+    gameRunning=false;
+    pointer=null;
+    gameScreen.hidden=true;
+    startMenu.hidden=false;
+    startButton.focus();
+  } else if(action === 'ranking'){
+    showMenuInfo('랭킹 보기','지원 예정입니다.');
+  } else if(action === 'settings'){
+    settingsDialog.showModal();
+  }
+});
 
 const menuInfo = document.querySelector('#menu-info');
 const menuInfoTitle = document.querySelector('#menu-info-title');
@@ -744,7 +878,7 @@ document.querySelector('#show-best').addEventListener('click', ()=>{
 });
 document.querySelector('#show-help').addEventListener('click', ()=>{
   menuInfoTitle.textContent='게임 방법';
-  menuInfoText.innerHTML='<p class="help-intro">떨어뜨린 과일이 같은 종류끼리 닿으면 한 단계 큰 과일로 합쳐져요. 같은 과일을 모아 수박을 만들어 보세요.</p><div class="help-fruits" aria-label="작은 과일부터 큰 과일까지 성장 순서"></div><p class="help-rule">과일을 놓을 위치를 정해 클릭하거나 터치하세요. 박스 위로 과일이 넘치면 게임이 끝나요.</p><details class="help-scoring"><summary>점수 계산</summary><ul><li>합체하는 과일의 단계가 기본 점수예요. 체리 2개는 1점, 사과 2개는 6점이에요.</li><li>빠르게 연속 합체하면 1점부터 최대 5점까지 추가돼요.</li><li>한 번의 낙하로 합체가 이어지면 2단에서 15점, 4단에서 40점의 연쇄 보너스를 받아요.</li><li>멜론을 만들면 50점, 수박을 만들면 100점이 추가돼요. 수박 두 개가 만나면 기본 11점을 얻고 둘 다 사라져요.</li></ul></details>';
+  menuInfoText.innerHTML='<p class="help-intro">떨어뜨린 과일이 같은 종류끼리 닿으면 한 단계 큰 과일로 합쳐져요. 같은 과일을 모아 수박을 만들어 보세요.</p><div class="help-fruits" aria-label="작은 과일부터 큰 과일까지 성장 순서"></div><p class="help-rule">과일을 놓을 위치를 정해 클릭하거나 터치하세요. 박스 위로 과일이 넘치면 게임이 끝나요.</p><details class="help-scoring"><summary>점수 계산</summary><ul><li>합체하는 과일의 단계가 기본 점수예요. 체리 2개는 1점, 사과 2개는 6점이에요.</li><li>빠르게 연속 합체하면 1점부터 최대 5점까지 추가돼요.</li><li>한 번의 낙하로 합체가 이어지면 2단에서 15점, 4단에서 40점의 연쇄 보너스를 받아요.</li><li>멜론을 만들면 50점, 수박을 만들면 100점이 추가돼요. 무제한 모드에서는 수박 두 개가 합쳐질 때도 점수를 얻어요.</li></ul></details>';
   const fruitRow=menuInfoText.querySelector('.help-fruits');
   fruit.forEach(({name},index)=>{
     const item=document.createElement('span');

@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ad784d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="과일팡">
 <title>과일 팡!</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/pwa-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/pwa-icon.svg">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -30,12 +37,33 @@
   <label class="setting-row"><span>효과음</span><button id="settings-sound" type="button" aria-pressed="true">켜짐</button></label>
   <label class="volume-setting" for="music-volume"><span>배경음 볼륨</span><output id="music-volume-value">35%</output><input id="music-volume" type="range" min="0" max="100" value="35"></label>
   <fieldset class="skin-options">
-    <legend>게임 스킨</legend>
+    <legend>게임 모드</legend>
     <label><input type="radio" name="game-skin" value="basic" checked>기본</label>
     <label><input type="radio" name="game-skin" value="switch">스위치</label>
   </fieldset>
+  <fieldset class="score-mode-options">
+    <legend>득점 모드</legend>
+    <label><input type="radio" name="score-mode" value="basic" checked>기본 방식</label>
+    <label><input type="radio" name="score-mode" value="unlimited">무제한 모드</label>
+    <p class="score-mode-help">기본 방식은 수박 두 개가 부딪혀도 그대로 남아요. 무제한 모드는 수박 두 개가 합쳐져 사라지고 점수를 얻어요.</p>
+  </fieldset>
+  <fieldset class="debug-options">
+    <legend>디버그 모드</legend>
+    <p id="debug-help" class="debug-help" hidden>게임 화면에서 숫자 1–8로 체리부터 복숭아까지 선택하고, 9로 멜론을 놓을 수 있어요. 멜론 두 개를 합치면 수박이 나옵니다.</p>
+    <p id="debug-status" class="debug-status" role="status" aria-live="polite">꺼짐</p>
+    <button id="debug-toggle" type="button" aria-pressed="false">디버그 모드 켜기</button>
+    <form id="debug-password-form" hidden>
+      <label for="debug-password">디버그 비밀번호</label>
+      <input id="debug-password" type="password" autocomplete="off" required aria-describedby="debug-password-error">
+      <p id="debug-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
+      <div class="skin-form-actions">
+        <button id="debug-cancel" type="button">취소</button>
+        <button type="submit">확인</button>
+      </div>
+    </form>
+  </fieldset>
   <form id="skin-password-form" hidden>
-    <label for="skin-password">스위치 스킨 비밀번호</label>
+    <label for="skin-password">스위치 모드 비밀번호</label>
     <input id="skin-password" type="password" autocomplete="off" required aria-describedby="skin-password-error">
     <p id="skin-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
     <div class="skin-form-actions">
@@ -45,13 +73,31 @@
   </form>
   <form method="dialog"><button type="submit">닫기</button></form>
 </dialog>
+<dialog id="install-dialog" aria-labelledby="install-title">
+  <h2 id="install-title">과일팡을 설치할까요?</h2>
+  <p id="install-message">바탕화면에 바로가기를 추가해 더 편하게 플레이할 수 있어요.</p>
+  <div class="install-actions">
+    <button id="install-later" type="button">나중에</button>
+    <button id="install-confirm" class="install-primary" type="button">과일팡 설치하기(바탕화면 바로가기)</button>
+  </div>
+</dialog>
 <main id="game-screen" hidden>
-<header aria-label="게임 조작"><div class="controls"><button id="music" class="icon-button" type="button" aria-label="배경음 켜기" title="배경음 켜기" aria-pressed="false"></button><button id="sound" class="icon-button" type="button" aria-label="효과음 끄기" title="효과음 끄기" aria-pressed="true"></button><button id="reset" class="icon-button" type="button" aria-label="새 게임" title="새 게임"></button><button id="back-menu" class="icon-button" type="button" aria-label="메뉴" title="메뉴"></button><button class="settings-trigger compact icon-button" type="button" data-open-settings aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.5 2.5 1.5.9 2.4-.8 2 3.4-1.8 1.7v1.8l1.8 1.7-2 3.4-2.4-.8-1.5.9L14 21h-4l-.5-2.5-1.5-.9-2.4.8-2-3.4 1.8-1.7v-1.8L3.6 9.8l2-3.4 2.4.8 1.5-.9L10 3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button></div></header>
+<header aria-label="게임 메뉴">
+  <div class="controls">
+    <button id="game-menu-toggle" class="icon-button" type="button" aria-label="메뉴" aria-expanded="false" aria-controls="game-menu" title="메뉴"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8h22M5 16h22M5 24h22"/></svg></button>
+    <nav id="game-menu" class="game-context-menu" role="menu" aria-label="게임 메뉴" hidden>
+      <button type="button" role="menuitem" data-game-action="new">새 게임</button>
+      <button type="button" role="menuitem" data-game-action="home">메인화면 이동</button>
+      <button type="button" role="menuitem" data-game-action="ranking">랭킹 보기</button>
+      <button type="button" role="menuitem" data-game-action="settings">설정</button>
+    </nav>
+  </div>
+</header>
 <div class="game-layout">
 <aside class="left-rail">
 <section class="score-card" aria-labelledby="score-title">
 <h2 id="score-title">득점</h2><output id="score">0</output>
-<p>최고 점수 <strong id="best">0</strong></p>
+<p>최고 <strong id="best">0</strong></p>
 </section>
 <section class="ranking-card">
 <h2>오늘의 기록</h2>
@@ -96,5 +142,8 @@
 </main>
 <script src="fruit-config.js"></script>
 <script src="game.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>
+
+
