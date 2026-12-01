@@ -1209,20 +1209,29 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 
 /* Keep the two visual modes distinct on both the title screen and gameplay. */
 body:not([data-game-skin="switch"]) {
-  background-color: #f1dfb4;
-  background-image: conic-gradient(#f8edce 25%, #e8d19a 0 50%, #f8edce 0 75%, #e8d19a 0);
+  background-color: #fff0c8;
+  background-image:
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+  background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
 }
 body:not([data-game-skin="switch"])::before { content: none; }
 body[data-game-skin="basic"] #game-screen {
-  background-color: #f1dfb4;
-  background-image: conic-gradient(#f8edce 25%, #e8d19a 0 50%, #f8edce 0 75%, #e8d19a 0);
+  background-color: #fff0c8;
+  background-image:
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+  background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
 }
 body[data-game-skin="switch"] #game-screen { background: transparent; }
 body:not([data-game-skin="switch"]):has(#game-screen:not([hidden])) {
-  background-color: #f1dfb4;
-  background-image: conic-gradient(#f8edce 25%, #e8d19a 0 50%, #f8edce 0 75%, #e8d19a 0);
+  background-color: #fff0c8;
+  background-image:
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+  background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
   background-attachment: scroll;
 }
@@ -1234,8 +1243,11 @@ body[data-game-skin="switch"]:has(#game-screen:not([hidden])) {
   background-repeat: no-repeat;
 }
 body:not([data-game-skin="switch"]) .start-menu {
-  background-color: #f1dfb4;
-  background-image: conic-gradient(#f8edce 25%, #e8d19a 0 50%, #f8edce 0 75%, #e8d19a 0);
+  background-color: #fff0c8;
+  background-image:
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
+    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+  background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
   background-attachment: fixed;
 }
