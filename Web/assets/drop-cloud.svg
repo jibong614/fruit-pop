@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="-80 -50 160 90">
+  <defs>
+    <linearGradient id="cloud-fill" gradientUnits="userSpaceOnUse" x1="0" y1="-44" x2="0" y2="34">
+      <stop offset="0" stop-color="#fff8cd"/>
+      <stop offset="1" stop-color="#ffe296"/>
+    </linearGradient>
+  </defs>
+  <path d="M-52 20 C-78 14 -64 -19 -44 -19 C-42 -42 -10 -52 5 -31 C22 -50 49 -36 50 -17 C76 -17 79 16 56 25 C41 33 23 31 6 28 C-14 34 -36 30 -52 20 Z"
+        fill="url(#cloud-fill)" stroke="#e8aa55" stroke-width="4"/>
+  <ellipse cx="23" cy="-27" rx="13" ry="4" transform="rotate(17.2 23 -27)" fill="#fffdf1" opacity=".72"/>
+  <g fill="#73523f">
+    <ellipse cx="-20" cy="1" rx="3" ry="4"/>
+    <ellipse cx="20" cy="1" rx="3" ry="4"/>
+  </g>
+  <g fill="#efab84">
+    <ellipse cx="-31" cy="8" rx="6" ry="3"/>
+    <ellipse cx="31" cy="8" rx="6" ry="3"/>
+  </g>
+  <path d="M5 4 A5 5 0 0 1 -5 4" fill="none" stroke="#73523f" stroke-width="2"/>
+</svg>
