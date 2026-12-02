@@ -27,11 +27,12 @@
     </form>
     <div class="menu-actions">
       <button id="start-game" class="menu-primary" type="button">게임 시작</button>
+      <button id="install-game" type="button">바탕화면에 설치하기</button>
       <button id="show-rankings" type="button">랭킹 보기</button>
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
-  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.4</small>
+  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.5</small>
 </section>
 <dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
   <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>
@@ -164,9 +165,10 @@
 </dialog>
 <aside id="pwa-install-banner" class="pwa-install-banner" aria-label="과일팡 설치" hidden>
   <div class="pwa-install-copy">
-    <span class="pwa-install-message"><span class="pwa-install-icon" aria-hidden="true">📲</span> 홈 화면에 추가하면 앱처럼 바로 열려요</span>
+    <span id="pwa-install-message" class="pwa-install-message"><span class="pwa-install-icon" aria-hidden="true">📲</span> 홈 화면에 추가하면 앱처럼 바로 열려요</span>
     <span id="pwa-install-help" class="pwa-install-help" hidden>Safari 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 선택하세요.</span>
   </div>
+  <button id="pwa-external-action" class="pwa-install-action" type="button" hidden>외부 브라우저에서 열기</button>
   <button id="pwa-install-action" class="pwa-install-action" type="button">홈 화면에 추가</button>
   <button id="pwa-install-close" class="pwa-install-close" type="button" aria-label="설치 안내 닫기" title="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 </aside>
