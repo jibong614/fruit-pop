@@ -12,6 +12,7 @@ const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
 const NICKNAME_KEY = 'fruit-pop-player-nickname';
 const THEME_KEY = 'fruit-pop-basic-theme-v1';
 const THEME_PRESET_KEY = 'fruit-pop-basic-theme-preset-v1';
+const THEME_BACKGROUND_STYLE_KEY = 'fruit-pop-basic-theme-background-style-v1';
 const THEME_PRESETS = {
   apricot:{background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'},
   peach:{background:'#f9e4d9',box:'#f5d1bd',elements:'#e8aa86'},
@@ -32,6 +33,8 @@ let themeColors = {...DEFAULT_THEME};
 let configuredThemeColors = {...DEFAULT_THEME};
 let themePreset = 'apricot';
 let configuredThemePreset = 'apricot';
+let themeBackgroundStyle = 'pattern';
+let configuredThemeBackgroundStyle = 'pattern';
 let playerNickname = '';
 let switchUnlocked = false;
 try {
@@ -40,11 +43,13 @@ try {
   const savedScoringMode = localStorage.getItem(SCORE_MODE_KEY);
   const savedShakeMode = localStorage.getItem(SHAKE_MODE_KEY);
   const savedSpecialItems = localStorage.getItem(SPECIAL_ITEMS_KEY);
+  const savedThemeBackgroundStyle = localStorage.getItem(THEME_BACKGROUND_STYLE_KEY);
   gameMode = savedGameMode === 'custom' ? 'custom' : 'original';
   switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
   if(savedScoringMode === 'unlimited') configuredScoreMode = 'unlimited';
   if(['strong','strongest'].includes(savedShakeMode)) configuredShakeMode=savedShakeMode;
   if(savedSpecialItems === 'random') configuredSpecialItemMode='random';
+  if(['solid','pattern','gradient'].includes(savedThemeBackgroundStyle)) configuredThemeBackgroundStyle=savedThemeBackgroundStyle;
   if(savedSkin === 'switch'){
     preferredGameSkin = 'switch';
     localStorage.setItem(SWITCH_UNLOCK_KEY,'yes');
@@ -73,6 +78,7 @@ try {
 } catch {}
 themeColors = gameMode === 'custom' ? {...configuredThemeColors} : {...DEFAULT_THEME};
 themePreset = gameMode === 'custom' ? configuredThemePreset : 'apricot';
+themeBackgroundStyle = gameMode === 'custom' ? configuredThemeBackgroundStyle : 'pattern';
 // Original Fruit Pop palette from the first build.
 const CLASSIC_PALETTE = [
   ['#ff4160','#a92658'],
@@ -915,14 +921,17 @@ const volumeSlider = document.querySelector('#music-volume');
 const volumeValue = document.querySelector('#music-volume-value');
 
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
+const skinOptions = document.querySelector('#skin-options');
 const gameModeChoices = document.querySelectorAll('input[name="game-mode"]');
 const customGameOptions = document.querySelector('#custom-game-options');
+const debugOptions = document.querySelector('#debug-options');
 const scoreModeChoices = document.querySelectorAll('input[name="score-mode"]');
 const shakeModeChoices = document.querySelectorAll('input[name="shake-mode"]');
 const specialItemChoices = document.querySelectorAll('input[name="special-items"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
 const customThemeControls = document.querySelector('#custom-theme-controls');
 const themePresetChoices = document.querySelectorAll('input[name="theme-preset"]');
+const themeBackgroundStyleChoices = document.querySelectorAll('input[name="theme-background-style"]');
 const themeInputs = {
   background:document.querySelector('#theme-background'),
   box:document.querySelector('#theme-box'),
@@ -949,6 +958,7 @@ function applyThemeColors(save=false){
   document.body.style.setProperty('--fruitpop-theme-elements',themeColors.elements);
   document.body.style.setProperty('--fruitpop-theme-elements-light',blendHex(themeColors.elements,'#fff8e4',.6));
   document.body.style.setProperty('--fruitpop-theme-elements-dark',blendHex(themeColors.elements,'#bb8c48',.32));
+  document.body.dataset.themeBackgroundStyle=themeBackgroundStyle;
   for(const [key,input] of Object.entries(themeInputs)) input.value=themeColors[key];
   for(const choice of themePresetChoices) choice.checked=choice.value===themePreset;
   basicThemeOptions.hidden=gameSkin==='switch';
@@ -966,6 +976,15 @@ for(const choice of themePresetChoices){
     themePreset=choice.value;
     if(themePreset!=='custom') themeColors={...THEME_PRESETS[themePreset]};
     applyThemeColors(true);
+  });
+}
+for(const choice of themeBackgroundStyleChoices){
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    configuredThemeBackgroundStyle=choice.value;
+    themeBackgroundStyle=gameMode==='custom'?configuredThemeBackgroundStyle:'pattern';
+    document.body.dataset.themeBackgroundStyle=themeBackgroundStyle;
+    try {if(gameMode==='custom')localStorage.setItem(THEME_BACKGROUND_STYLE_KEY,configuredThemeBackgroundStyle)} catch {}
   });
 }
 for(const [key,input] of Object.entries(themeInputs)){
@@ -1012,6 +1031,8 @@ function chooseGameSkin(skin){
 function syncGameModeSettings(){
   const custom=gameMode==='custom';
   customGameOptions.disabled=!custom;
+  skinOptions.disabled=!custom;
+  debugOptions.disabled=!custom;
   document.body.dataset.gameMode=gameMode;
   for(const choice of gameModeChoices) choice.checked=choice.value===gameMode;
   scoringMode=custom?configuredScoreMode:'basic';
@@ -1023,6 +1044,8 @@ function syncGameModeSettings(){
   for(const choice of skinChoices) choice.checked=choice.value===(custom?preferredGameSkin:'basic');
   themeColors=custom?{...configuredThemeColors}:{...DEFAULT_THEME};
   themePreset=custom?configuredThemePreset:'apricot';
+  themeBackgroundStyle=custom?configuredThemeBackgroundStyle:'pattern';
+  for(const choice of themeBackgroundStyleChoices) choice.checked=choice.value===themeBackgroundStyle;
   gameSkin=custom?preferredGameSkin:'basic';
   if(!custom && debugEnabled) debugEnabled=false;
 }

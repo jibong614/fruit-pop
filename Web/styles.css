@@ -1167,10 +1167,17 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 .game-mode-options p, .shake-options p, .special-item-options p { grid-column: 1 / -1; margin: 3px 0 0; color: #745945; font-size: .8rem; line-height: 1.45; }
 .custom-game-options { display: grid; gap: 9px; margin: 10px 0 0; }
 .custom-game-options:disabled { opacity: .52; }
-.custom-game-options .score-mode-options, .custom-game-options .skin-options, .custom-game-options .theme-options, .custom-game-options .debug-options { margin: 0; }
+.custom-game-options .score-mode-options, .custom-game-options .theme-options { margin: 0; }
+#skin-options:disabled, #debug-options:disabled { opacity: .52; }
+#skin-options { margin: 10px 0 0; }
+#settings-dialog .debug-options { margin: 10px 0 0; }
 .shake-options, .special-item-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin: 0; }
 .special-item-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .special-item-examples { grid-column: 1 / -1; display: grid; gap: 3px; margin: 2px 0 0; padding-left: 1.15rem; color: #745945; font-size: .76rem; line-height: 1.4; }
+.theme-background-options { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 9px 0 0; padding: 6px 9px 8px; border: 1px solid #e0cda8; border-radius: 9px; }
+.theme-background-options legend { padding: 0 4px; color: #65482d; font-size: .78rem; font-weight: 750; }
+.theme-background-options label { display: flex; align-items: center; gap: 4px; font-size: .76rem; font-weight: 650; }
+.theme-background-options input { accent-color: #aa7040; }
 .debug-options { display: grid; gap: 8px; margin: 18px 0 0; border: 1px solid #d9bd8e; border-radius: 12px; padding: 9px 12px 12px; }
 .debug-options legend, .debug-options label { font-weight: 750; }
 .debug-help, .debug-status { margin: 0; font-size: .87rem; line-height: 1.45; }
@@ -1379,4 +1386,16 @@ body[data-game-skin="basic"] #game-screen .game-layout::before {
   body[data-game-skin="basic"] #game-screen .score-card > output::after { color: inherit; }
   body[data-game-skin="basic"] #game-screen .next-card h2 { color: #604027; }
   body[data-game-skin="basic"] #game-screen #game-menu-toggle:hover { background: var(--fruitpop-theme-elements-light); }
+}
+
+body[data-game-skin="basic"][data-theme-background-style="solid"] { background-image: none; }
+body[data-game-skin="basic"][data-theme-background-style="solid"] .start-menu,
+body[data-game-skin="basic"][data-theme-background-style="solid"] #game-screen { background-color: var(--fruitpop-theme-bg); background-image: none; }
+body[data-game-skin="basic"][data-theme-background-style="gradient"] {
+  background-image: linear-gradient(135deg,var(--fruitpop-theme-bg) 0%,var(--fruitpop-theme-elements-light) 52%,var(--fruitpop-theme-tile) 100%);
+}
+body[data-game-skin="basic"][data-theme-background-style="gradient"] .start-menu,
+body[data-game-skin="basic"][data-theme-background-style="gradient"] #game-screen {
+  background-color: var(--fruitpop-theme-bg);
+  background-image: linear-gradient(135deg,var(--fruitpop-theme-bg) 0%,var(--fruitpop-theme-elements-light) 52%,var(--fruitpop-theme-tile) 100%);
 }
