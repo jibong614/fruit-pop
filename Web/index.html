@@ -19,9 +19,15 @@
   <button class="settings-trigger" type="button" data-open-settings aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.5 2.5 1.5.9 2.4-.8 2 3.4-1.8 1.7v1.8l1.8 1.7-2 3.4-2.4-.8-1.5.9L14 21h-4l-.5-2.5-1.5-.9-2.4.8-2-3.4 1.8-1.7v-1.8L3.6 9.8l2-3.4 2.4.8 1.5-.9L10 3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
   <div class="menu-content">
     <h1 id="menu-title">과일 <span>팡!</span></h1>
+    <form id="nickname-form" class="nickname-form">
+      <label for="player-nickname">플레이어 닉네임</label>
+      <div class="nickname-control"><input id="player-nickname" type="text" maxlength="14" autocomplete="nickname" required><button type="submit">저장</button></div>
+      <span id="nickname-status" role="status" aria-live="polite"></span>
+    </form>
     <div class="menu-actions">
       <button id="start-game" class="menu-primary" type="button">게임 시작</button>
-      <button id="show-best" type="button">내 최고 점수</button>
+      <button id="resume-game" type="button" hidden>이어하기</button>
+      <button id="show-rankings" type="button">랭킹 보기</button>
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
@@ -29,6 +35,17 @@
 <dialog id="menu-info" aria-labelledby="menu-info-title">
   <h2 id="menu-info-title"></h2>
   <div id="menu-info-text"></div>
+  <form method="dialog"><button type="submit">닫기</button></form>
+</dialog>
+<dialog id="ranking-dialog" aria-labelledby="ranking-title">
+  <h2 id="ranking-title">랭킹 보기</h2>
+  <div class="ranking-tabs" role="tablist" aria-label="랭킹 기간">
+    <button type="button" role="tab" data-ranking-period="day" aria-selected="true">일일</button>
+    <button type="button" role="tab" data-ranking-period="week" aria-selected="false">주간</button>
+    <button type="button" role="tab" data-ranking-period="month" aria-selected="false">월간</button>
+  </div>
+  <p id="ranking-message" role="status" aria-live="polite">랭킹을 불러오는 중이에요.</p>
+  <ol id="ranking-list" aria-label="상위 점수"></ol>
   <form method="dialog"><button type="submit">닫기</button></form>
 </dialog>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
@@ -40,6 +57,13 @@
     <legend>게임 모드</legend>
     <label><input type="radio" name="game-skin" value="basic" checked>기본</label>
     <label><input type="radio" name="game-skin" value="switch">스위치</label>
+  </fieldset>
+  <fieldset id="basic-theme-options" class="theme-options">
+    <legend>테마</legend>
+    <label>배경 색상<input id="theme-background" type="color" value="#fff0c8"></label>
+    <label>박스 색상<input id="theme-box" type="color" value="#f4e3b4"></label>
+    <label>요소 색상<input id="theme-elements" type="color" value="#f2d18d"></label>
+    <p>기본 모드에서 배경, 게임 박스와 점수 패널 색을 조정해요.</p>
   </fieldset>
   <fieldset class="score-mode-options">
     <legend>득점 모드</legend>
@@ -142,6 +166,7 @@
 </main>
 <script src="fruit-config.js"></script>
 <script src="game.js"></script>
+<script type="module" src="firebase-leaderboard.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
