@@ -119,6 +119,35 @@
   closeButton?.addEventListener('click', () => hideBanner(true));
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname.endsWith('.localhost'))) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(error => console.warn('PWA 오프라인 저장을 시작하지 못했습니다.', error)));
+    let hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshPending = false;
+    let refreshing = false;
+    const gameScreen = document.querySelector('#game-screen');
+    const refreshWhenSafe = () => {
+      if (!refreshPending || refreshing || document.visibilityState === 'hidden') return;
+      if (gameScreen && !gameScreen.hidden) return;
+      refreshing = true;
+      location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) {
+        hadController = Boolean(navigator.serviceWorker.controller);
+        return;
+      }
+      refreshPending = true;
+      refreshWhenSafe();
+    });
+    document.addEventListener('visibilitychange', refreshWhenSafe);
+    if (gameScreen && 'MutationObserver' in window) {
+      new MutationObserver(refreshWhenSafe).observe(gameScreen, {attributes: true, attributeFilter: ['hidden']});
+    }
+    window.addEventListener('load', async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('./sw.js', {scope: './'});
+        await registration.update();
+      } catch (error) {
+        console.warn('PWA 오프라인 저장을 시작하지 못했습니다.', error);
+      }
+    });
   }
 })();
