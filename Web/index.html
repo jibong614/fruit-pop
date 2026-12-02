@@ -37,7 +37,7 @@
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
-  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.7</small>
+  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.9</small>
 </section>
 <dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
   <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>
@@ -82,8 +82,18 @@
   <label class="volume-setting" for="music-volume"><span>배경음 볼륨</span><output id="music-volume-value">35%</output><input id="music-volume" type="range" min="0" max="100" value="35"></label>
   <fieldset id="skin-options" class="skin-options">
     <legend>게임 스킨</legend>
-    <label><input type="radio" name="game-skin" value="basic" checked>기본</label>
-    <label><input type="radio" name="game-skin" value="switch">스위치</label>
+    <label class="skin-choice">
+      <input type="radio" name="game-skin" value="basic" checked>
+      <img src="assets/skin-preview-basic.svg" alt="">
+      <span class="skin-choice-title">기본</span>
+      <span class="skin-choice-description">체크무늬 배경과 일반 상자</span>
+    </label>
+    <label class="skin-choice">
+      <input type="radio" name="game-skin" value="switch">
+      <img src="assets/skin-preview-switch.svg" alt="">
+      <span class="skin-choice-title">스위치</span>
+      <span class="skin-choice-description">따뜻한 배경과 물풍선 UI</span>
+    </label>
     <form id="skin-password-form" hidden>
       <label for="skin-password">스위치 모드 비밀번호</label>
       <input id="skin-password" type="password" autocomplete="off" required aria-describedby="skin-password-error">
