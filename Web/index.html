@@ -27,19 +27,32 @@
     </form>
     <div class="menu-actions">
       <button id="start-game" class="menu-primary" type="button">게임 시작</button>
-      <button id="resume-game" type="button" hidden>이어하기</button>
       <button id="show-rankings" type="button">랭킹 보기</button>
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
+  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.3</small>
 </section>
+<dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
+  <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>
+  <p>이어서 진행할까요?</p>
+  <div class="resume-prompt-actions">
+    <button id="start-new-game" type="button">새로하기</button>
+    <button id="resume-game" type="button">이어서 하기</button>
+  </div>
+</dialog>
 <dialog id="menu-info" aria-labelledby="menu-info-title">
   <h2 id="menu-info-title"></h2>
-  <div id="menu-info-text"></div>
-  <form method="dialog"><button type="submit">닫기</button></form>
+  <div id="menu-info-text" class="dialog-content"></div>
+  <form class="dialog-footer" method="dialog"><button type="submit">닫기</button></form>
 </dialog>
 <dialog id="ranking-dialog" aria-labelledby="ranking-title">
   <h2 id="ranking-title">랭킹 보기</h2>
+  <div class="dialog-content">
+  <div class="ranking-mode-tabs" role="tablist" aria-label="게임 모드 랭킹">
+    <button type="button" role="tab" data-ranking-mode="original" aria-selected="true">기본 모드</button>
+    <button type="button" role="tab" data-ranking-mode="custom" aria-selected="false">커스텀 모드</button>
+  </div>
   <div class="ranking-tabs" role="tablist" aria-label="랭킹 기간">
     <button type="button" role="tab" data-ranking-period="day" aria-selected="true">일일</button>
     <button type="button" role="tab" data-ranking-period="week" aria-selected="false">주간</button>
@@ -47,10 +60,17 @@
   </div>
   <p id="ranking-message" role="status" aria-live="polite">랭킹을 불러오는 중이에요.</p>
   <ol id="ranking-list" aria-label="상위 점수"></ol>
-  <form method="dialog"><button type="submit">닫기</button></form>
+  <section id="ranking-detail" class="ranking-detail" hidden aria-live="polite">
+    <h3 id="ranking-detail-title"></h3>
+    <p id="ranking-detail-settings"></p>
+    <button id="ranking-detail-close" type="button">닫기</button>
+  </section>
+  </div>
+  <form class="dialog-footer" method="dialog"><button type="submit">닫기</button></form>
 </dialog>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <h2 id="settings-title">설정</h2>
+  <div class="dialog-content">
   <label class="setting-row"><span>배경음</span><button id="settings-music" type="button" aria-pressed="true">켜짐</button></label>
   <label class="setting-row"><span>효과음</span><button id="settings-sound" type="button" aria-pressed="true">켜짐</button></label>
   <label class="volume-setting" for="music-volume"><span>배경음 볼륨</span><output id="music-volume-value">35%</output><input id="music-volume" type="range" min="0" max="100" value="35"></label>
@@ -115,10 +135,10 @@
       <legend>특수 아이템</legend>
       <label><input type="radio" name="special-items" value="none" checked>없음 (기본)</label>
       <label><input type="radio" name="special-items" value="random">랜덤 아이템 등장</label>
-      <p>랜덤 아이템을 떨어뜨리면 상자 바닥에 닿을 때 효과가 발동해요.</p>
+      <p>아이템 아이콘 옆 말풍선에서 효과를 확인할 수 있어요. 대부분 바닥에 닿으면 발동하고, 충격파는 과일에 맞으면 주변 과일을 튕겨내요.</p>
       <ul class="special-item-examples">
         <li>폭탄: 주변 과일을 제거해요.</li>
-        <li>충격파: 주변 과일을 크게 흔들어요.</li>
+        <li>충격파: 과일에 맞으면 주변 과일을 튕겨내요.</li>
         <li>합체 구슬: 가까운 과일들을 종류와 관계없이 한 단계 높은 과일로 합쳐요. 수박은 제외돼요.</li>
         <li>얼음: 주변 과일의 움직임을 잠시 멈춰요.</li>
       </ul>
@@ -139,7 +159,8 @@
       </div>
     </form>
   </fieldset>
-  <form method="dialog"><button type="submit">닫기</button></form>
+  </div>
+  <form class="dialog-footer" method="dialog"><button type="submit">닫기</button></form>
 </dialog>
 <aside id="pwa-install-banner" class="pwa-install-banner" aria-label="과일팡 설치" hidden>
   <div class="pwa-install-copy">
@@ -209,6 +230,7 @@
 <footer></footer>
 </main>
 <script src="fruit-config.js"></script>
+<script src="app-version.js"></script>
 <script src="game.js"></script>
 <script type="module" src="firebase-leaderboard.js"></script>
 <script src="pwa.js"></script>

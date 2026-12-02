@@ -13,6 +13,8 @@
 - Web/fruit-config.js에서 이미지 파일명, 합체 순서, 충돌 반경을 수정합니다.
 - Web/game.js에서 물리와 효과를, Web/styles.css에서 화면을 수정합니다.
 
+앱 버전은 `Web/app-version.js`에서 관리하고 시작 화면 왼쪽 아래에 표시합니다. 현재 버전은 `V1.0.3`이며 새 빌드/배포마다 패치 번호를 하나 올립니다(예: `1.0.3` → `1.0.4`).
+
 Windows x64 배포 폴더를 다시 만들려면 다음을 실행하세요.
 
     dotnet publish FruitPop.Desktop -c Release -r win-x64 --self-contained true -o artifacts/win-x64
@@ -45,9 +47,13 @@ Windows x64 배포 폴더를 다시 만들려면 다음을 실행하세요.
 기능을 다른 Firebase 프로젝트로 옮길 때는 Firebase Console에서 웹 앱을 등록하고 Authentication의 익명 로그인과 Cloud Firestore를 켠 뒤 다음 항목을 반영하세요.
 
 1. 새 웹 앱의 설정을 `Web/firebase-config.js`에 넣습니다.
-2. Firestore의 규칙에 `firebase/firestore.rules`를 게시합니다.
-3. `firebase/firestore.indexes.json`에 정의된 일일/주간/월간 복합 색인을 만듭니다. 현재 프로젝트에는 세 색인이 생성되어 사용 설정되었습니다.
+2. Firestore의 규칙에 `firebase/firestore.rules`를 게시합니다. `leaderboard`는 오리지널 랭킹(이전 기록 포함), `leaderboard-custom`은 커스텀 랭킹입니다.
+3. `firebase/firestore.indexes.json`에 정의된 일일/주간/월간 복합 색인을 두 컬렉션에 생성합니다. 현재 작업에서는 커스텀 컬렉션용 색인도 추가했습니다.
 4. Authentication의 승인된 도메인에 실제 웹 호스트를 추가합니다. 현재 `jibong614.github.io`와 WPF WebView 호스트 `fruitpop.localhost`가 등록되어 있습니다.
+
+현재 저장소 기본 Firebase 프로젝트의 규칙과 색인을 반영할 때는 저장소 루트에서 다음을 실행합니다.
+
+    firebase deploy --only firestore:rules,firestore:indexes
 
 Firebase 점수 제출은 네트워크가 없거나 서비스 초기화가 실패하면 로컬 기록에만 남고, 로컬 랭킹 화면은 계속 쓸 수 있습니다. Firebase 모듈은 CDN에서 불러오므로 오프라인 상태에서는 클라우드 랭킹을 사용할 수 없습니다. 익명 인증+클라이언트 제출 방식은 악의적인 점수 조작을 완전히 막는 치트 방지 서버가 아닙니다. 점수는 UID에 귀속되고 불변으로 보관되지만, 서버 검증이 필요한 경쟁 랭킹으로 공개하기 전에는 별도의 신뢰 가능한 검증 서버가 필요합니다. 공개 랭킹에는 닉네임과 점수가 다른 이용자에게 표시됩니다.
 

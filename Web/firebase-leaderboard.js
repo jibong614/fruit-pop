@@ -35,21 +35,24 @@ const leaderboard = {
     if (!nickname) throw new Error('닉네임이 비어 있어 점수를 저장하지 못했습니다.');
     const createdAtMs = Date.now();
     const keys = koreaPeriodKeys(createdAtMs);
-    await addDoc(collection(db, 'leaderboard'), {
+    const isCustom = record.gameMode === 'custom';
+    const scoreRecord = {
       uid: user.uid,
       nickname,
       score,
       createdAtMs,
       ...keys
-    });
+    };
+    if (isCustom) scoreRecord.settings = record.settings;
+    await addDoc(collection(db, isCustom ? 'leaderboard-custom' : 'leaderboard'), scoreRecord);
   },
-  async getScores(period) {
+  async getScores(period, mode = 'original') {
     await ready;
     const field = {day: 'dayKey', week: 'weekKey', month: 'monthKey'}[period];
-    if (!field) throw new Error('랭킹 기간이 올바르지 않습니다.');
+    if (!field || !['original','custom'].includes(mode)) throw new Error('랭킹 조건이 올바르지 않습니다.');
     const periodKey = koreaPeriodKeys()[field];
     const scoresQuery = query(
-      collection(db, 'leaderboard'),
+      collection(db, mode === 'custom' ? 'leaderboard-custom' : 'leaderboard'),
       where(field, '==', periodKey),
       orderBy('score', 'desc'),
       limit(50)
@@ -58,7 +61,7 @@ const leaderboard = {
     return snapshot.docs
       .map(doc => {
         const data = doc.data();
-        return {id: doc.id, nickname: data.nickname, score: data.score, createdAt: data.createdAtMs};
+        return {id: doc.id, nickname: data.nickname, score: data.score, createdAt: data.createdAtMs, gameMode: mode, settings: data.settings || null};
       })
       .filter(record => typeof record.nickname === 'string' && Number.isFinite(record.score));
   }
