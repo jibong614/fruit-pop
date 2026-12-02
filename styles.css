@@ -1220,7 +1220,6 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 .custom-game-options { display: grid; gap: 9px; margin: 10px 0 0; }
 .custom-game-options:disabled { opacity: .52; }
 .custom-game-options .score-mode-options { margin: 0; }
-#skin-options:disabled, #basic-theme-options:disabled, #debug-options:disabled { opacity: .52; }
 #skin-options { margin: 10px 0 0; }
 #basic-theme-options { margin: 10px 0 0; }
 #settings-dialog .debug-options { margin: 10px 0 0; }
