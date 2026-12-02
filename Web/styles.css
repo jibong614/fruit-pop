@@ -268,6 +268,19 @@ footer{display:flex;justify-content:center;gap:clamp(20px,5vw,70px);margin-top:1
 .start-menu {
   position: relative;
 }
+.start-menu-tools {
+  position: absolute;
+  z-index: 12;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.start-menu-tools .settings-trigger {
+  position: static;
+  flex: 0 0 48px;
+}
 .settings-trigger {
   position: absolute;
   top: max(18px, env(safe-area-inset-top));
@@ -549,6 +562,39 @@ main > footer:empty {
 }
 .settings-trigger svg {
   stroke-width: 1.8;
+}
+.install-tool { position: relative; }
+.install-trigger svg { width: 25px; height: 25px; stroke-width: 1.8; }
+.install-hint {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -40px;
+  width: max-content;
+  max-width: min(245px, calc(100vw - 32px));
+  padding: 9px 12px;
+  color: #5b3b25;
+  background: #fff3c9;
+  border: 2px solid #d5a24b;
+  border-radius: 14px;
+  box-shadow: 0 3px 0 #a97831, 0 7px 18px #5d3b2440;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
+.install-hint::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  right: 53px;
+  width: 12px;
+  height: 12px;
+  background: #fff3c9;
+  border-top: 2px solid #d5a24b;
+  border-left: 2px solid #d5a24b;
+  transform: rotate(45deg);
 }
 @media(max-width:480px) {
   .controls .icon-button {

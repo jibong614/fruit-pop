@@ -16,7 +16,13 @@
 </head>
 <body>
 <section id="start-menu" class="start-menu" aria-labelledby="menu-title">
-  <button class="settings-trigger" type="button" data-open-settings aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.5 2.5 1.5.9 2.4-.8 2 3.4-1.8 1.7v1.8l1.8 1.7-2 3.4-2.4-.8-1.5.9L14 21h-4l-.5-2.5-1.5-.9-2.4.8-2-3.4 1.8-1.7v-1.8L3.6 9.8l2-3.4 2.4.8 1.5-.9L10 3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
+  <div class="start-menu-tools">
+    <div class="install-tool">
+      <button id="install-game" class="settings-trigger install-trigger" type="button" aria-label="홈화면 추가하기" title="홈화면 추가하기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10 5h4M11 18.5h2M12 8v6m-2.5-2.5L12 14l2.5-2.5"/></svg></button>
+      <span id="install-hint" class="install-hint" role="note">홈화면에 추가하면 앱처럼 바로 열려요.</span>
+    </div>
+    <button class="settings-trigger" type="button" data-open-settings aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.5 2.5 1.5.9 2.4-.8 2 3.4-1.8 1.7v1.8l1.8 1.7-2 3.4-2.4-.8-1.5.9L14 21h-4l-.5-2.5-1.5-.9-2.4.8-2-3.4 1.8-1.7v-1.8L3.6 9.8l2-3.4 2.4.8 1.5-.9L10 3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
+  </div>
   <div class="menu-content">
     <h1 id="menu-title">과일 <span>팡!</span></h1>
     <form id="nickname-form" class="nickname-form" novalidate>
@@ -27,12 +33,11 @@
     </form>
     <div class="menu-actions">
       <button id="start-game" class="menu-primary" type="button">게임 시작</button>
-      <button id="install-game" type="button">바탕화면에 설치하기</button>
       <button id="show-rankings" type="button">랭킹 보기</button>
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
-  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.6</small>
+  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.7</small>
 </section>
 <dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
   <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>

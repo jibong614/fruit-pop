@@ -123,6 +123,7 @@ const nicknameInput = document.querySelector('#player-nickname');
 const saveNicknameButton = document.querySelector('#save-nickname');
 const nicknameStatus = document.querySelector('#nickname-status');
 let gameRunning = false;
+let dropCount = 0;
 const nextCanvas = document.querySelector('#next'), nx = nextCanvas.getContext('2d');
 const scoreView = document.querySelector('#score'), bestView = document.querySelector('#best');
 const rankScore = document.querySelector('#rank-score'), rankBest = document.querySelector('#rank-best');
@@ -229,6 +230,7 @@ function updateHud(){
 }
 function reset(){
   bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
+  dropCount=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
   currentDrop=null; bestChain=0; overflowWarning=false;
   scoreSubmittedForRun=false;
@@ -242,7 +244,7 @@ function clearSavedGame(){
 function saveGameState(){
   if(!gameRunning || ended || !Array.isArray(bodies)) return;
   const snapshot={
-    version:1, savedAt:Date.now(), score, best, active, next, aim, clock, readyAt,
+    version:1, savedAt:Date.now(), score, best, active, next, aim, clock, readyAt, dropCount,
     overflow, combo, lastMerge, bestChain, bag, activeItem,
     fallingItems:fallingItems.map(item=>({type:item.type,x:item.x,y:item.y,vy:item.vy,age:item.age})),
     currentDrop:currentDrop?{merges:currentDrop.merges,lastActivity:currentDrop.lastActivity}:null,
@@ -268,6 +270,7 @@ function restoreGameState(value){
   score=Number.isFinite(value.score)?Math.max(0,value.score):0;
   best=Number.isFinite(value.best)?Math.max(best,value.best):best;
   active=value.active; next=value.next; aim=Number.isFinite(value.aim)?clamp(value.aim,LEFT,RIGHT):W/2;
+  dropCount=Number.isInteger(value.dropCount)?Math.max(0,value.dropCount):0;
   clock=Number.isFinite(value.clock)?Math.max(0,value.clock):0;
   readyAt=Number.isFinite(value.readyAt)?value.readyAt:clock;
   overflow=Number.isFinite(value.overflow)?Math.max(0,value.overflow):0;
@@ -305,6 +308,7 @@ function drop(){
   } else {
   const r=fruit[active].radius;
   const dropped = body(active,clamp(aim,LEFT+r,RIGHT-r),TOP,0,50);
+  dropCount++;
   currentDrop = {merges:0, lastActivity:clock};
   dropped.drop = currentDrop;
   bodies.push(dropped);
@@ -930,11 +934,13 @@ function startFreshGame(){
 }
 startButton.addEventListener('click', ()=>{
   if(!saveNickname()) return;
-  if(readSavedGame()){
+  const saved=readSavedGame();
+  if(saved && Number.isInteger(saved.dropCount) && saved.dropCount>10){
     resumeButton.hidden=false;
     resumePrompt.showModal();
     return;
   }
+  if(saved) clearSavedGame();
   startFreshGame();
 });
 startNewGameButton.addEventListener('click',()=>{
@@ -1322,7 +1328,7 @@ gameMenu.addEventListener('click',event=>{
     unlockAudio();
     game.focus();
   } else if(action === 'home'){
-    saveGameState();
+    clearSavedGame();
     gameRunning=false;
     pointer=null;
     gameScreen.hidden=true;
