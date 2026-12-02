@@ -1,7 +1,8 @@
-const CACHE_NAME = 'fruit-pop-shell-v17';
+const CACHE_NAME = 'fruit-pop-shell-v19';
 const SHELL = [
   './', './index.html', './styles.css', './fruit-config.js', './app-version.js', './game.js', './firebase-config.js', './firebase-leaderboard.js', './pwa.js',
-  './manifest.webmanifest', './assets/pwa-icon.svg', './assets/menu-background.png',
+  './manifest.webmanifest', './assets/pwa-icon.svg', './assets/menu-background.png', './assets/skin-preview-basic.svg', './assets/skin-preview-switch.svg',
+  './assets/fruits/Apple.svg', './assets/fruits/Cherry.svg', './assets/fruits/Peach.svg', './assets/fruits/Strawberry.svg',
   './assets/bg-music-license.txt', './assets/bgm-basic.mp3', './assets/bgm-switch.mp3'
 ];
 
