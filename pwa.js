@@ -8,6 +8,7 @@
   const closeButton = document.querySelector('#pwa-install-close');
   const installHelp = document.querySelector('#pwa-install-help');
   const installMessage = document.querySelector('#pwa-install-message');
+  const installHint = document.querySelector('#install-hint');
   const DISMISSED_KEY = 'fruit-pop-install-banner-dismissed';
   const EXTERNAL_ATTEMPT_KEY = 'fruit-pop-kakao-external-attempted';
   const params = new URLSearchParams(location.search);
@@ -17,10 +18,11 @@
   let isInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isInstalled && menuInstallButton) {
-    menuInstallButton.textContent = '설치됨';
-    menuInstallButton.disabled = true;
+  function hideMenuInstall(){
+    if (menuInstallButton) menuInstallButton.hidden = true;
+    if (installHint) installHint.hidden = true;
   }
+  if (isInstalled) hideMenuInstall();
 
   function wasDismissed(){
     try { return sessionStorage.getItem(DISMISSED_KEY) === 'yes'; }
@@ -101,10 +103,7 @@
     isInstalled = true;
     installPrompt = null;
     hideBanner();
-    if (menuInstallButton) {
-      menuInstallButton.textContent = '설치됨';
-      menuInstallButton.disabled = true;
-    }
+    hideMenuInstall();
   });
   installButton?.addEventListener('click', requestInstall);
   externalButton?.addEventListener('click', openExternalBrowser);
