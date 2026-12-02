@@ -74,6 +74,28 @@
       </div>
     </form>
   </fieldset>
+  <fieldset id="basic-theme-options" class="theme-options" disabled>
+    <legend>테마별 컬러</legend>
+    <div class="theme-preset-grid" role="radiogroup" aria-label="컬러 테마">
+      <label class="theme-preset"><input type="radio" name="theme-preset" value="apricot"><span class="theme-preset-name">살구 크림</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
+      <label class="theme-preset"><input type="radio" name="theme-preset" value="peach"><span class="theme-preset-name">복숭아 라떼</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
+      <label class="theme-preset"><input type="radio" name="theme-preset" value="matcha"><span class="theme-preset-name">말차 꿀</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
+      <label class="theme-preset"><input type="radio" name="theme-preset" value="berry"><span class="theme-preset-name">베리 우유</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
+      <label class="theme-preset theme-preset-custom"><input type="radio" name="theme-preset" value="custom"><span class="theme-preset-name">커스텀</span><span class="theme-custom-mark" aria-hidden="true">✎</span></label>
+    </div>
+    <div id="custom-theme-controls" class="custom-theme-controls" hidden>
+      <label>배경<input id="theme-background" type="color" value="#fff0c8"></label>
+      <label>게임 상자<input id="theme-box" type="color" value="#f4e3b4"></label>
+      <label>장식 요소<input id="theme-elements" type="color" value="#f2d18d"></label>
+    </div>
+    <fieldset class="theme-background-options">
+      <legend>배경 무늬</legend>
+      <label><input type="radio" name="theme-background-style" value="solid">단색</label>
+      <label><input type="radio" name="theme-background-style" value="pattern" checked>패턴</label>
+      <label><input type="radio" name="theme-background-style" value="gradient">그라데이션</label>
+    </fieldset>
+    <p>프리셋을 고르면 배경, 상자, 점수 패널 색이 함께 바뀌어요. 직접 조합하고 싶을 땐 커스텀을 선택하세요.</p>
+  </fieldset>
   <fieldset id="custom-game-options" class="custom-game-options" disabled>
     <legend>커스텀 옵션</legend>
     <fieldset class="score-mode-options">
@@ -100,28 +122,6 @@
         <li>합체 구슬: 가까운 과일들을 종류와 관계없이 한 단계 높은 과일로 합쳐요. 수박은 제외돼요.</li>
         <li>얼음: 주변 과일의 움직임을 잠시 멈춰요.</li>
       </ul>
-    </fieldset>
-    <fieldset id="basic-theme-options" class="theme-options">
-      <legend>테마별 컬러</legend>
-      <div class="theme-preset-grid" role="radiogroup" aria-label="컬러 테마">
-        <label class="theme-preset"><input type="radio" name="theme-preset" value="apricot"><span class="theme-preset-name">살구 크림</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
-        <label class="theme-preset"><input type="radio" name="theme-preset" value="peach"><span class="theme-preset-name">복숭아 라떼</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
-        <label class="theme-preset"><input type="radio" name="theme-preset" value="matcha"><span class="theme-preset-name">말차 꿀</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
-        <label class="theme-preset"><input type="radio" name="theme-preset" value="berry"><span class="theme-preset-name">베리 우유</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
-        <label class="theme-preset theme-preset-custom"><input type="radio" name="theme-preset" value="custom"><span class="theme-preset-name">커스텀</span><span class="theme-custom-mark" aria-hidden="true">✎</span></label>
-      </div>
-      <div id="custom-theme-controls" class="custom-theme-controls" hidden>
-        <label>배경<input id="theme-background" type="color" value="#fff0c8"></label>
-        <label>게임 상자<input id="theme-box" type="color" value="#f4e3b4"></label>
-        <label>장식 요소<input id="theme-elements" type="color" value="#f2d18d"></label>
-      </div>
-      <fieldset class="theme-background-options">
-        <legend>배경 무늬</legend>
-        <label><input type="radio" name="theme-background-style" value="solid">단색</label>
-        <label><input type="radio" name="theme-background-style" value="pattern" checked>패턴</label>
-        <label><input type="radio" name="theme-background-style" value="gradient">그라데이션</label>
-      </fieldset>
-      <p>프리셋을 고르면 배경, 상자, 점수 패널 색이 함께 바뀌어요. 직접 조합하고 싶을 땐 커스텀을 선택하세요.</p>
     </fieldset>
   </fieldset>
   <fieldset id="debug-options" class="debug-options" disabled>

@@ -1167,9 +1167,10 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 .game-mode-options p, .shake-options p, .special-item-options p { grid-column: 1 / -1; margin: 3px 0 0; color: #745945; font-size: .8rem; line-height: 1.45; }
 .custom-game-options { display: grid; gap: 9px; margin: 10px 0 0; }
 .custom-game-options:disabled { opacity: .52; }
-.custom-game-options .score-mode-options, .custom-game-options .theme-options { margin: 0; }
-#skin-options:disabled, #debug-options:disabled { opacity: .52; }
+.custom-game-options .score-mode-options { margin: 0; }
+#skin-options:disabled, #basic-theme-options:disabled, #debug-options:disabled { opacity: .52; }
 #skin-options { margin: 10px 0 0; }
+#basic-theme-options { margin: 10px 0 0; }
 #settings-dialog .debug-options { margin: 10px 0 0; }
 .shake-options, .special-item-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin: 0; }
 .special-item-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
