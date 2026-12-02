@@ -1,4 +1,5 @@
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior-y:none}
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
 :root{color-scheme:light;font-family:system-ui,"Malgun Gothic",sans-serif;background:#d7b37d;color:#51351f}
 body{margin:0;min-height:100svh;background:linear-gradient(180deg,#d4a66e 0 34%,#a36b37 34% 45%,#edda9e 45% 100%);overflow-x:hidden}
@@ -868,20 +869,45 @@ body:not([data-game-skin="switch"]) #next {
   text-shadow: none;
 }
 .nickname-form button { flex: 0 0 auto; border-radius: 10px; }
+.nickname-hint { font-size: .72rem; font-weight: 600; opacity: .88; }
 #nickname-status { min-height: 1em; font-size: .75rem; }
 .theme-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  display: block;
   margin: 14px 0 0;
   border: 1px solid #d9bd8e;
   border-radius: 12px;
   padding: 8px 12px 10px;
 }
 .theme-options legend { font-weight: 750; }
-.theme-options label { display: grid; gap: 5px; font-size: .83rem; font-weight: 700; }
-.theme-options input[type="color"] { width: 100%; height: 36px; padding: 2px; border: 1px solid #d9bd8e; border-radius: 7px; background: #fffdf6; }
-.theme-options p { grid-column: 1 / -1; margin: 0; color: #745945; font-size: .8rem; line-height: 1.4; }
+.theme-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.theme-preset {
+  position: relative; display: flex; min-height: 43px; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 9px; border: 1px solid #ddc9a4; border-radius: 9px; background: #fffaf0; color: #62472f; font-size: .8rem; font-weight: 700; cursor: pointer;
+}
+.theme-preset:has(input:checked) { border-color: #a87335; background: #f8e7c5; box-shadow: inset 0 0 0 1px #a8733540; }
+.theme-preset:has(input:focus-visible) { outline: 2px solid #80572f; outline-offset: 2px; }
+.theme-preset input { margin: 0; accent-color: #a96c35; }
+.theme-preset-name { flex: 1; }
+.theme-swatches { display: flex; gap: 3px; }
+.theme-swatches i { display: block; width: 12px; height: 22px; border: 1px solid #805a3244; border-radius: 4px; }
+.theme-preset:has(input[value="apricot"]) .theme-swatches i:nth-child(1) { background: #f8e7c5; }
+.theme-preset:has(input[value="apricot"]) .theme-swatches i:nth-child(2) { background: #f4dcae; }
+.theme-preset:has(input[value="apricot"]) .theme-swatches i:nth-child(3) { background: #e8bb69; }
+.theme-preset:has(input[value="peach"]) .theme-swatches i:nth-child(1) { background: #f9e4d9; }
+.theme-preset:has(input[value="peach"]) .theme-swatches i:nth-child(2) { background: #f5d1bd; }
+.theme-preset:has(input[value="peach"]) .theme-swatches i:nth-child(3) { background: #e8aa86; }
+.theme-preset:has(input[value="matcha"]) .theme-swatches i:nth-child(1) { background: #edf0d8; }
+.theme-preset:has(input[value="matcha"]) .theme-swatches i:nth-child(2) { background: #dfe6c2; }
+.theme-preset:has(input[value="matcha"]) .theme-swatches i:nth-child(3) { background: #b5bd83; }
+.theme-preset:has(input[value="berry"]) .theme-swatches i:nth-child(1) { background: #f5e4e5; }
+.theme-preset:has(input[value="berry"]) .theme-swatches i:nth-child(2) { background: #efd2d4; }
+.theme-preset:has(input[value="berry"]) .theme-swatches i:nth-child(3) { background: #d99aa2; }
+.theme-custom-mark { font-size: 1.05rem; color: #9a7045; }
+.custom-theme-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+.custom-theme-controls[hidden] { display: none; }
+.custom-theme-controls label { display: grid; gap: 5px; font-size: .75rem; font-weight: 700; }
+.custom-theme-controls input[type="color"] { width: 100%; height: 36px; padding: 2px; border: 1px solid #d9bd8e; border-radius: 7px; background: #fffdf6; }
+.theme-options > p { margin: 9px 0 0; color: #745945; font-size: .78rem; line-height: 1.4; }
 #ranking-dialog {
   width: min(92vw, 440px);
   max-height: min(88svh, 640px);
@@ -903,7 +929,7 @@ body:not([data-game-skin="switch"]) #next {
 #ranking-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border-radius: 9px; background: #f5ebca; font-size: .9rem; }
 #ranking-list li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #ranking-dialog form { display: flex; justify-content: flex-end; margin-top: 16px; }
-@media (max-width: 400px) { .theme-options { grid-template-columns: 1fr; } .theme-options p { grid-column: auto; } }
+@media (max-width: 400px) { .theme-preset-grid { grid-template-columns: 1fr; } }
 
 @media (max-width: 760px) and (orientation: portrait) {
   body:has(#game-screen:not([hidden])) { background-attachment: scroll; }
@@ -1051,6 +1077,10 @@ body:not([data-game-skin="switch"]) #next {
 @media (display-mode: standalone) {
   #start-menu { min-height: 100svh; }
 }
+
+html, body { min-height: 100%; }
+body { min-height: 100dvh; }
+.start-menu { min-height: 100dvh; }
 body[data-game-skin="switch"] :is(.score-card, .next-card)::before {
   content: "";
   inset: -1px;
@@ -1320,4 +1350,19 @@ body[data-game-skin="basic"] #game-screen :is(.score-card, .next-card) {
 body[data-game-skin="basic"] #game-screen .game-layout::before {
   background: linear-gradient(155deg, var(--fruitpop-theme-elements-light, #fff2cc), var(--fruitpop-theme-elements-dark, #e4bd7b));
   border-color: var(--fruitpop-theme-elements, #f2d18d);
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  body[data-game-skin="basic"] #game-screen .game-layout::before {
+    background: linear-gradient(155deg, var(--fruitpop-theme-elements-light), var(--fruitpop-theme-elements-dark));
+    border-color: var(--fruitpop-theme-elements);
+  }
+  body[data-game-skin="basic"] #game-screen :is(.score-card > output, .score-card p, .next-card, #game-menu-toggle) {
+    border-color: var(--fruitpop-theme-elements-dark);
+    background: linear-gradient(150deg, var(--fruitpop-theme-box), var(--fruitpop-theme-elements-light));
+    color: #604027;
+  }
+  body[data-game-skin="basic"] #game-screen .score-card > output::after { color: inherit; }
+  body[data-game-skin="basic"] #game-screen .next-card h2 { color: #604027; }
+  body[data-game-skin="basic"] #game-screen #game-menu-toggle:hover { background: var(--fruitpop-theme-elements-light); }
 }

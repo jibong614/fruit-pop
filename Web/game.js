@@ -6,10 +6,18 @@ const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
 const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
 const NICKNAME_KEY = 'fruit-pop-player-nickname';
 const THEME_KEY = 'fruit-pop-basic-theme-v1';
-const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
+const THEME_PRESET_KEY = 'fruit-pop-basic-theme-preset-v1';
+const THEME_PRESETS = {
+  apricot:{background:'#f8e7c5',box:'#f4dcae',elements:'#e8bb69'},
+  peach:{background:'#f9e4d9',box:'#f5d1bd',elements:'#e8aa86'},
+  matcha:{background:'#edf0d8',box:'#dfe6c2',elements:'#b5bd83'},
+  berry:{background:'#f5e4e5',box:'#efd2d4',elements:'#d99aa2'}
+};
+const DEFAULT_THEME = THEME_PRESETS.apricot;
 let gameSkin = 'basic';
 let scoringMode = 'basic';
 let themeColors = {...DEFAULT_THEME};
+let themePreset = 'apricot';
 let playerNickname = '';
 let switchUnlocked = false;
 try {
@@ -28,6 +36,15 @@ try {
     for(const key of Object.keys(DEFAULT_THEME)){
       if(typeof savedTheme[key] === 'string' && /^#[0-9a-f]{6}$/i.test(savedTheme[key])) themeColors[key]=savedTheme[key];
     }
+    themePreset = 'custom';
+  }
+} catch {}
+try {
+  const savedPreset = localStorage.getItem(THEME_PRESET_KEY);
+  if(savedPreset === 'custom') themePreset = 'custom';
+  else if(Object.hasOwn(THEME_PRESETS,savedPreset)){
+    themePreset = savedPreset;
+    themeColors = {...THEME_PRESETS[savedPreset]};
   }
 } catch {}
 // Original Fruit Pop palette from the first build.
@@ -67,6 +84,7 @@ const startButton = document.querySelector('#start-game');
 const resumeButton = document.querySelector('#resume-game');
 const nicknameForm = document.querySelector('#nickname-form');
 const nicknameInput = document.querySelector('#player-nickname');
+const saveNicknameButton = document.querySelector('#save-nickname');
 const nicknameStatus = document.querySelector('#nickname-status');
 let gameRunning = false;
 const nextCanvas = document.querySelector('#next'), nx = nextCanvas.getContext('2d');
@@ -750,6 +768,8 @@ const volumeValue = document.querySelector('#music-volume-value');
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
 const scoreModeChoices = document.querySelectorAll('input[name="score-mode"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
+const customThemeControls = document.querySelector('#custom-theme-controls');
+const themePresetChoices = document.querySelectorAll('input[name="theme-preset"]');
 const themeInputs = {
   background:document.querySelector('#theme-background'),
   box:document.querySelector('#theme-box'),
@@ -777,12 +797,24 @@ function applyThemeColors(save=false){
   document.body.style.setProperty('--fruitpop-theme-elements-light',blendHex(themeColors.elements,'#fff8e4',.6));
   document.body.style.setProperty('--fruitpop-theme-elements-dark',blendHex(themeColors.elements,'#bb8c48',.32));
   for(const [key,input] of Object.entries(themeInputs)) input.value=themeColors[key];
+  for(const choice of themePresetChoices) choice.checked=choice.value===themePreset;
   basicThemeOptions.hidden=gameSkin==='switch';
-  if(save){try {localStorage.setItem(THEME_KEY,JSON.stringify(themeColors))} catch {}}
+  customThemeControls.hidden=themePreset!=='custom';
+  document.body.dataset.themePreset=themePreset;
+  if(save){try {localStorage.setItem(THEME_KEY,JSON.stringify(themeColors));localStorage.setItem(THEME_PRESET_KEY,themePreset)} catch {}}
   if(gameRunning) render();
+}
+for(const choice of themePresetChoices){
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    themePreset=choice.value;
+    if(themePreset!=='custom') themeColors={...THEME_PRESETS[themePreset]};
+    applyThemeColors(true);
+  });
 }
 for(const [key,input] of Object.entries(themeInputs)){
   input.addEventListener('input',()=>{
+    themePreset='custom';
     themeColors[key]=input.value;
     applyThemeColors(true);
   });
@@ -870,8 +902,12 @@ function saveNickname(){
   if(!value){nicknameStatus.textContent='닉네임을 입력해 주세요.';return false;}
   playerNickname=value;
   nicknameInput.value=value;
-  nicknameStatus.textContent='닉네임을 저장했어요.';
-  try {localStorage.setItem(NICKNAME_KEY,value)} catch {}
+  try {
+    localStorage.setItem(NICKNAME_KEY,value);
+    nicknameStatus.textContent='닉네임을 저장했어요.';
+  } catch {
+    nicknameStatus.textContent='닉네임은 이번 실행에 적용됐지만 기기에 저장하지 못했어요.';
+  }
   return true;
 }
 try {playerNickname=localStorage.getItem(NICKNAME_KEY)||''} catch {}
@@ -881,12 +917,10 @@ if(!playerNickname){
 }
 nicknameInput.value=playerNickname;
 nicknameForm.addEventListener('submit',event=>{event.preventDefault();saveNickname();});
+saveNicknameButton.addEventListener('click',saveNickname);
 nicknameInput.addEventListener('input',()=>{
   const value=nicknameInput.value.trim().replace(/\s+/g,' ').slice(0,14);
-  if(!value){nicknameStatus.textContent='닉네임을 입력해 주세요.';return;}
-  playerNickname=value;
-  nicknameStatus.textContent='저장됨';
-  try {localStorage.setItem(NICKNAME_KEY,value)} catch {}
+  nicknameStatus.textContent=!value?'닉네임을 입력해 주세요.':value===playerNickname?'현재 저장된 닉네임이에요.':'바꾼 닉네임을 적용하려면 저장을 눌러주세요.';
 });
 
 for(const choice of scoreModeChoices){
