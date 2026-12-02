@@ -1032,6 +1032,7 @@ function syncGameModeSettings(){
   const custom=gameMode==='custom';
   customGameOptions.disabled=!custom;
   skinOptions.disabled=!custom;
+  basicThemeOptions.disabled=!custom;
   debugOptions.disabled=!custom;
   document.body.dataset.gameMode=gameMode;
   for(const choice of gameModeChoices) choice.checked=choice.value===gameMode;
