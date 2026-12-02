@@ -1573,10 +1573,18 @@ body[data-game-skin="basic"][data-theme-background-style="gradient"] #game-scree
   #game-screen #game { aspect-ratio: auto; }
 }
 
-/* On tall phone-shaped portrait screens, keep the board close to the bottom edge. */
-@media (max-width: 760px) and (min-height: 820px) and (max-aspect-ratio: 3 / 5) and (orientation: portrait) and (pointer: coarse) {
+/* On narrow portrait viewports, pin the board to the visible viewport bottom. */
+@media (max-width: 760px) and (min-height: 640px) and (max-aspect-ratio: 3 / 5) and (orientation: portrait) {
   #game-screen .center-stage {
-    align-self: end;
-    margin-bottom: 8px;
+    position: fixed;
+    z-index: 2;
+    top: auto;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+    width: min(calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px), calc((100svh - 120px) * 480 / 690), 480px);
+    height: auto;
+    aspect-ratio: 480 / 690;
+    margin: 0;
+    transform: translateX(-50%);
   }
 }
