@@ -846,6 +846,65 @@ body:not([data-game-skin="switch"]) #next {
 .pwa-install-close:hover { color: #fff; background: transparent; }
 .pwa-install-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 
+.nickname-form {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 340px);
+  color: #fff7dc;
+  font-weight: 750;
+  text-shadow: 0 1px #684b31;
+}
+.menu-content { gap: clamp(8px, 2vh, 20px); }
+.nickname-control { display: flex; gap: 7px; }
+.nickname-control input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #d1a447;
+  border-radius: 10px;
+  color: #513955;
+  background: #fff8e7;
+  font: inherit;
+  text-shadow: none;
+}
+.nickname-form button { flex: 0 0 auto; border-radius: 10px; }
+#nickname-status { min-height: 1em; font-size: .75rem; }
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  border: 1px solid #d9bd8e;
+  border-radius: 12px;
+  padding: 8px 12px 10px;
+}
+.theme-options legend { font-weight: 750; }
+.theme-options label { display: grid; gap: 5px; font-size: .83rem; font-weight: 700; }
+.theme-options input[type="color"] { width: 100%; height: 36px; padding: 2px; border: 1px solid #d9bd8e; border-radius: 7px; background: #fffdf6; }
+.theme-options p { grid-column: 1 / -1; margin: 0; color: #745945; font-size: .8rem; line-height: 1.4; }
+#ranking-dialog {
+  width: min(92vw, 440px);
+  max-height: min(88svh, 640px);
+  overflow: auto;
+  color: #503347;
+  background: #fff6e3;
+  border: 1px solid #9f745e;
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: 0 18px 60px #28162d55;
+}
+#ranking-dialog::backdrop { background: #28172d80; }
+#ranking-dialog h2 { margin: 0 0 14px; color: #644424; font-size: 1.35rem; }
+.ranking-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.ranking-tabs button { min-height: 40px; border-radius: 9px; }
+.ranking-tabs button[aria-selected="true"] { color: #fff8e9; background: #674569; border-color: #916f91; }
+#ranking-message { min-height: 1.5em; margin: 14px 0 8px; color: #745945; font-size: .9rem; }
+#ranking-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#ranking-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border-radius: 9px; background: #f5ebca; font-size: .9rem; }
+#ranking-list li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ranking-dialog form { display: flex; justify-content: flex-end; margin-top: 16px; }
+@media (max-width: 400px) { .theme-options { grid-template-columns: 1fr; } .theme-options p { grid-column: auto; } }
+
 @media (max-width: 760px) and (orientation: portrait) {
   body:has(#game-screen:not([hidden])) { background-attachment: scroll; }
   #game-screen {
@@ -1209,28 +1268,28 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 
 /* Keep the two visual modes distinct on both the title screen and gameplay. */
 body:not([data-game-skin="switch"]) {
-  background-color: #fff0c8;
+  background-color: var(--fruitpop-theme-bg, #fff0c8);
   background-image:
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c)),
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c));
   background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
 }
 body:not([data-game-skin="switch"])::before { content: none; }
 body[data-game-skin="basic"] #game-screen {
-  background-color: #fff0c8;
+  background-color: var(--fruitpop-theme-bg, #fff0c8);
   background-image:
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c)),
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c));
   background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
 }
 body[data-game-skin="switch"] #game-screen { background: transparent; }
 body:not([data-game-skin="switch"]):has(#game-screen:not([hidden])) {
-  background-color: #fff0c8;
+  background-color: var(--fruitpop-theme-bg, #fff0c8);
   background-image:
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c)),
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c));
   background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
   background-attachment: scroll;
@@ -1243,14 +1302,22 @@ body[data-game-skin="switch"]:has(#game-screen:not([hidden])) {
   background-repeat: no-repeat;
 }
 body:not([data-game-skin="switch"]) .start-menu {
-  background-color: #fff0c8;
+  background-color: var(--fruitpop-theme-bg, #fff0c8);
   background-image:
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c),
-    linear-gradient(45deg, #dfc17c 25%, transparent 25%, transparent 75%, #dfc17c 75%, #dfc17c);
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c)),
+    linear-gradient(45deg, var(--fruitpop-theme-tile, #dfc17c) 25%, transparent 25%, transparent 75%, var(--fruitpop-theme-tile, #dfc17c) 75%, var(--fruitpop-theme-tile, #dfc17c));
   background-position: 0 0, 32px 32px;
   background-size: 64px 64px;
   background-attachment: fixed;
 }
 body[data-game-skin="switch"] .start-menu {
   background: #e5bf79 url("assets/menu-background.png") center / cover no-repeat;
+}
+body[data-game-skin="basic"] #game-screen :is(.score-card, .next-card) {
+  background: linear-gradient(155deg, var(--fruitpop-theme-elements-light, #fff2cc), var(--fruitpop-theme-elements-dark, #e4bd7b));
+  border-color: var(--fruitpop-theme-elements, #f2d18d);
+}
+body[data-game-skin="basic"] #game-screen .game-layout::before {
+  background: linear-gradient(155deg, var(--fruitpop-theme-elements-light, #fff2cc), var(--fruitpop-theme-elements-dark, #e4bd7b));
+  border-color: var(--fruitpop-theme-elements, #f2d18d);
 }

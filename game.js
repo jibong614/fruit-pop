@@ -3,8 +3,14 @@ const W = 480, H = 690, LEFT = 15, RIGHT = 465, FLOOR = 677, LINE = 166, TOP = 9
 const SKIN_KEY = 'fruit-pop-game-skin';
 const SCORE_MODE_KEY = 'fruit-pop-score-mode';
 const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
+const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
+const NICKNAME_KEY = 'fruit-pop-player-nickname';
+const THEME_KEY = 'fruit-pop-basic-theme-v1';
+const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
 let gameSkin = 'basic';
 let scoringMode = 'basic';
+let themeColors = {...DEFAULT_THEME};
+let playerNickname = '';
 let switchUnlocked = false;
 try {
   const savedSkin = localStorage.getItem(SKIN_KEY);
@@ -14,6 +20,14 @@ try {
   if(savedSkin === 'switch'){
     gameSkin = 'switch';
     localStorage.setItem(SWITCH_UNLOCK_KEY,'yes');
+  }
+} catch {}
+try {
+  const savedTheme = JSON.parse(localStorage.getItem(THEME_KEY));
+  if(savedTheme && typeof savedTheme === 'object'){
+    for(const key of Object.keys(DEFAULT_THEME)){
+      if(typeof savedTheme[key] === 'string' && /^#[0-9a-f]{6}$/i.test(savedTheme[key])) themeColors[key]=savedTheme[key];
+    }
   }
 } catch {}
 // Original Fruit Pop palette from the first build.
@@ -50,6 +64,10 @@ const dropCloudSprite = new Image();
 const startMenu = document.querySelector('#start-menu');
 const gameScreen = document.querySelector('#game-screen');
 const startButton = document.querySelector('#start-game');
+const resumeButton = document.querySelector('#resume-game');
+const nicknameForm = document.querySelector('#nickname-form');
+const nicknameInput = document.querySelector('#player-nickname');
+const nicknameStatus = document.querySelector('#nickname-status');
 let gameRunning = false;
 const nextCanvas = document.querySelector('#next'), nx = nextCanvas.getContext('2d');
 const scoreView = document.querySelector('#score'), bestView = document.querySelector('#best');
@@ -81,6 +99,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 let bodies, effects, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, ended, shake, bag;
+let scoreSubmittedForRun = false;
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
 let musicPlayer = desktopMusic ? null : new Audio('assets/bgm-basic.mp3');
 const AUDIO_SETTINGS_KEY = 'fruit-pop-audio-settings';
@@ -154,7 +173,60 @@ function reset(){
   bodies=[]; effects=[]; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
   currentDrop=null; bestChain=0; overflowWarning=false;
+  scoreSubmittedForRun=false;
+  clearSavedGame();
   active=takeFruit(); next=takeFruit(); overView.hidden=true; updateHud();
+}
+function clearSavedGame(){
+  try {localStorage.removeItem(GAME_SAVE_KEY)} catch {}
+  if(resumeButton) resumeButton.hidden=true;
+}
+function saveGameState(){
+  if(!gameRunning || ended || !Array.isArray(bodies)) return;
+  const snapshot={
+    version:1, savedAt:Date.now(), score, best, active, next, aim, clock, readyAt,
+    overflow, combo, lastMerge, bestChain, bag,
+    currentDrop:currentDrop?{merges:currentDrop.merges,lastActivity:currentDrop.lastActivity}:null,
+    bodies:bodies.filter(p=>!p.dead).map(p=>({level:p.level,x:p.x,y:p.y,vx:p.vx,vy:p.vy,angle:p.angle,spin:p.spin,depth:p.depth,born:p.born,ground:p.ground,entered:p.entered,hasCurrentDrop:Boolean(currentDrop && p.drop===currentDrop)}))
+  };
+  try {
+    localStorage.setItem(GAME_SAVE_KEY,JSON.stringify(snapshot));
+    resumeButton.hidden=false;
+  } catch {}
+}
+function readSavedGame(){
+  try {
+    const value=JSON.parse(localStorage.getItem(GAME_SAVE_KEY));
+    if(value?.version!==1 || !Array.isArray(value.bodies) || !Number.isInteger(value.active) || !Number.isInteger(value.next) || value.active<0 || value.next<0 || value.active>=fruit.length || value.next>=fruit.length) return null;
+    if(!value.bodies.every(p=>Number.isInteger(p.level) && p.level>=0 && p.level<fruit.length && [p.x,p.y,p.vx,p.vy].every(Number.isFinite))) return null;
+    return value;
+  } catch { return null; }
+}
+function restoreGameState(value){
+  if(!value) return false;
+  score=Number.isFinite(value.score)?Math.max(0,value.score):0;
+  best=Number.isFinite(value.best)?Math.max(best,value.best):best;
+  active=value.active; next=value.next; aim=Number.isFinite(value.aim)?clamp(value.aim,LEFT,RIGHT):W/2;
+  clock=Number.isFinite(value.clock)?Math.max(0,value.clock):0;
+  readyAt=Number.isFinite(value.readyAt)?value.readyAt:clock;
+  overflow=Number.isFinite(value.overflow)?Math.max(0,value.overflow):0;
+  combo=Number.isFinite(value.combo)?value.combo:0;
+  lastMerge=Number.isFinite(value.lastMerge)?value.lastMerge:-10;
+  bestChain=Number.isFinite(value.bestChain)?value.bestChain:0;
+  bag=Array.isArray(value.bag)?value.bag.filter(n=>Number.isInteger(n)&&n>=0&&n<fruit.length):[];
+  currentDrop=value.currentDrop?{merges:Number(value.currentDrop.merges)||0,lastActivity:Number(value.currentDrop.lastActivity)||clock}:null;
+  bodies=value.bodies.map(saved=>{
+    const p=body(saved.level,saved.x,saved.y,saved.vx,saved.vy,saved.depth||0);
+    p.angle=Number.isFinite(saved.angle)?saved.angle:0;
+    p.spin=Number.isFinite(saved.spin)?saved.spin:0;
+    p.born=Number.isFinite(saved.born)?saved.born:clock;
+    p.ground=Boolean(saved.ground);p.entered=Boolean(saved.entered);
+    p.drop=saved.hasCurrentDrop?currentDrop:null;
+    return p;
+  });
+  effects=[];shake=0;pointer=null;ended=false;scoreSubmittedForRun=false;overflowWarning=false;
+  overView.hidden=true;updateHud();
+  return true;
 }
 function body(level,x,y,vx=0,vy=0,depth=0){
   return {level,r:fruit[level].radius,x,y,vx,vy,depth,angle:0,spin:0,born:clock,ground:false,entered:false,drop:null};
@@ -168,6 +240,7 @@ function drop(){
   dropped.drop = currentDrop;
   bodies.push(dropped);
   active=next; next=takeFruit(); readyAt=clock+.34; updateHud();
+  saveGameState();
 }
 function unlockAudio(){
   if(sound){
@@ -356,6 +429,8 @@ function tick(dt){
   if(overflow>=1.15){
     ended=true; resultView.textContent=scoreFormat.format(score)+'점';
     overView.hidden=false; document.querySelector('#again').focus();
+    clearSavedGame();
+    if(!scoreSubmittedForRun){scoreSubmittedForRun=true;submitScoreRecord(score,playerNickname);}
   }
 }
 function ellipse(c,x,y,rx,ry,color,rotation=0){
@@ -487,14 +562,14 @@ function render(){
 
   const rimTop = LINE - 60;
   const glass = gfx.createLinearGradient(0,LINE,0,FLOOR);
-  glass.addColorStop(0,'rgba(255,242,205,.79)');
-  glass.addColorStop(1,'rgba(255,250,219,.88)');
+  glass.addColorStop(0,hexRgba(blendHex(themeColors.box,'#fff7df',.45),.82));
+  glass.addColorStop(1,hexRgba(blendHex(themeColors.box,'#fffdf0',.25),.9));
   gfx.beginPath();
   gfx.roundRect(LEFT,LINE,RIGHT-LEFT,FLOOR-LINE,12);
   gfx.fillStyle=glass;
   gfx.fill();
   gfx.lineWidth=7;
-  gfx.strokeStyle='#ddbe72';
+  gfx.strokeStyle=themeColors.elements;
   gfx.stroke();
 
   gfx.beginPath();
@@ -503,10 +578,10 @@ function render(){
   gfx.lineTo(RIGHT-35, rimTop);
   gfx.lineTo(RIGHT, LINE+5);
   gfx.closePath();
-  gfx.fillStyle='rgba(239,224,171,.76)';
+  gfx.fillStyle=hexRgba(themeColors.box,.78);
   gfx.fill();
   gfx.lineJoin='round';
-  gfx.strokeStyle=overflowWarning ? (overflow>.55?'#cc4f4e':'#e8874f') : '#ead18f';
+  gfx.strokeStyle=overflowWarning ? (overflow>.55?'#cc4f4e':'#e8874f') : themeColors.elements;
   gfx.stroke();
 
   if(!ended){
@@ -639,13 +714,33 @@ fruit.forEach((item,index)=>{
   evolution.append(icon);
 });
 startButton.addEventListener('click', ()=>{
+  if(!saveNickname()) return;
   reset();
   gameRunning = true;
   startMenu.hidden = true;
   gameScreen.hidden = false;
   game.focus();
   unlockAudio();
+  saveGameState();
 });
+resumeButton.addEventListener('click',()=>{
+  const saved=readSavedGame();
+  if(!restoreGameState(saved)){
+    clearSavedGame();
+    return;
+  }
+  gameRunning=true;
+  startMenu.hidden=true;
+  gameScreen.hidden=false;
+  game.focus();
+  unlockAudio();
+  saveGameState();
+});
+if(readSavedGame()) resumeButton.hidden=false;
+else clearSavedGame();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGameState();});
+window.addEventListener('pagehide',saveGameState);
+window.addEventListener('beforeunload',saveGameState);
 const settingsDialog = document.querySelector('#settings-dialog');
 const settingsMusic = document.querySelector('#settings-music');
 const settingsSound = document.querySelector('#settings-sound');
@@ -654,9 +749,44 @@ const volumeValue = document.querySelector('#music-volume-value');
 
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
 const scoreModeChoices = document.querySelectorAll('input[name="score-mode"]');
+const basicThemeOptions = document.querySelector('#basic-theme-options');
+const themeInputs = {
+  background:document.querySelector('#theme-background'),
+  box:document.querySelector('#theme-box'),
+  elements:document.querySelector('#theme-elements')
+};
 const skinPasswordForm = document.querySelector('#skin-password-form');
 const skinPassword = document.querySelector('#skin-password');
 const skinPasswordError = document.querySelector('#skin-password-error');
+
+function blendHex(first,second,amount){
+  const a=first.match(/[0-9a-f]{2}/gi).map(n=>parseInt(n,16));
+  const b=second.match(/[0-9a-f]{2}/gi).map(n=>parseInt(n,16));
+  return '#'+a.map((n,i)=>Math.round(n+(b[i]-n)*amount).toString(16).padStart(2,'0')).join('');
+}
+function hexRgba(hex,alpha){
+  const [r,g,b]=hex.match(/[0-9a-f]{2}/gi).map(n=>parseInt(n,16));
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function applyThemeColors(save=false){
+  const backgroundTile=blendHex(themeColors.background,'#9c713d',.2);
+  document.body.style.setProperty('--fruitpop-theme-bg',themeColors.background);
+  document.body.style.setProperty('--fruitpop-theme-tile',backgroundTile);
+  document.body.style.setProperty('--fruitpop-theme-box',themeColors.box);
+  document.body.style.setProperty('--fruitpop-theme-elements',themeColors.elements);
+  document.body.style.setProperty('--fruitpop-theme-elements-light',blendHex(themeColors.elements,'#fff8e4',.6));
+  document.body.style.setProperty('--fruitpop-theme-elements-dark',blendHex(themeColors.elements,'#bb8c48',.32));
+  for(const [key,input] of Object.entries(themeInputs)) input.value=themeColors[key];
+  basicThemeOptions.hidden=gameSkin==='switch';
+  if(save){try {localStorage.setItem(THEME_KEY,JSON.stringify(themeColors))} catch {}}
+  if(gameRunning) render();
+}
+for(const [key,input] of Object.entries(themeInputs)){
+  input.addEventListener('input',()=>{
+    themeColors[key]=input.value;
+    applyThemeColors(true);
+  });
+}
 
 function useBasicFruitIcon(icon){
   icon.src = fruit[Number(icon.dataset.fruitLevel)].basicIcon;
@@ -669,6 +799,7 @@ function setFruitIcon(icon){
 function applyGameSkin(){
   document.body.dataset.gameSkin = gameSkin;
   for(const choice of skinChoices) choice.checked = choice.value === gameSkin;
+  basicThemeOptions.hidden=gameSkin==='switch';
   if(gameSkin === 'switch' && !dropCloudSprite.hasAttribute('src')){
     for(const item of fruit){
       const filename = encodeURIComponent(item.file);
@@ -726,7 +857,37 @@ document.querySelector('#skin-cancel').addEventListener('click',()=>{
   skinChoices[0].focus();
 });
 settingsDialog.addEventListener('close',closeSkinPassword);
+applyThemeColors();
 applyGameSkin();
+
+const nicknameMoods=['기쁜','행복한','화난','졸린','신나는','차분한','용감한','상큼한','배고픈','반짝이는','수줍은','씩씩한'];
+const nicknameFruits=['사과','수박','복숭아','포도','딸기','오렌지','배','멜론','파인애플','체리','오이'];
+function randomNickname(){
+  return nicknameMoods[Math.floor(Math.random()*nicknameMoods.length)]+' '+nicknameFruits[Math.floor(Math.random()*nicknameFruits.length)];
+}
+function saveNickname(){
+  const value=nicknameInput.value.trim().replace(/\s+/g,' ').slice(0,14);
+  if(!value){nicknameStatus.textContent='닉네임을 입력해 주세요.';return false;}
+  playerNickname=value;
+  nicknameInput.value=value;
+  nicknameStatus.textContent='닉네임을 저장했어요.';
+  try {localStorage.setItem(NICKNAME_KEY,value)} catch {}
+  return true;
+}
+try {playerNickname=localStorage.getItem(NICKNAME_KEY)||''} catch {}
+if(!playerNickname){
+  playerNickname=randomNickname();
+  try {localStorage.setItem(NICKNAME_KEY,playerNickname)} catch {}
+}
+nicknameInput.value=playerNickname;
+nicknameForm.addEventListener('submit',event=>{event.preventDefault();saveNickname();});
+nicknameInput.addEventListener('input',()=>{
+  const value=nicknameInput.value.trim().replace(/\s+/g,' ').slice(0,14);
+  if(!value){nicknameStatus.textContent='닉네임을 입력해 주세요.';return;}
+  playerNickname=value;
+  nicknameStatus.textContent='저장됨';
+  try {localStorage.setItem(NICKNAME_KEY,value)} catch {}
+});
 
 for(const choice of scoreModeChoices){
   choice.checked=choice.value===scoringMode;
@@ -853,13 +1014,15 @@ gameMenu.addEventListener('click',event=>{
     unlockAudio();
     game.focus();
   } else if(action === 'home'){
+    saveGameState();
     gameRunning=false;
     pointer=null;
     gameScreen.hidden=true;
     startMenu.hidden=false;
+    resumeButton.hidden=!readSavedGame();
     startButton.focus();
   } else if(action === 'ranking'){
-    showMenuInfo('랭킹 보기','지원 예정입니다.');
+    openRankings();
   } else if(action === 'settings'){
     settingsDialog.showModal();
   }
@@ -868,14 +1031,74 @@ gameMenu.addEventListener('click',event=>{
 const menuInfo = document.querySelector('#menu-info');
 const menuInfoTitle = document.querySelector('#menu-info-title');
 const menuInfoText = document.querySelector('#menu-info-text');
+const rankingDialog = document.querySelector('#ranking-dialog');
+const rankingMessage = document.querySelector('#ranking-message');
+const rankingList = document.querySelector('#ranking-list');
+let selectedRankingPeriod='day';
+function loadLocalScores(){
+  try {
+    const records=JSON.parse(localStorage.getItem('fruit-pop-score-history-v1'));
+    return Array.isArray(records)?records.filter(r=>Number.isFinite(r.score)&&Number.isFinite(r.createdAt)&&typeof r.nickname==='string'):[];
+  } catch { return []; }
+}
+function periodStart(period,now=new Date()){
+  const seoul=new Date(now.getTime()+9*60*60*1000);
+  let year=seoul.getUTCFullYear(),month=seoul.getUTCMonth(),day=seoul.getUTCDate();
+  if(period==='week') day-=((seoul.getUTCDay()+6)%7);
+  else if(period==='month') day=1;
+  return Date.UTC(year,month,day)-9*60*60*1000;
+}
+function renderRankingRows(records,period,source){
+  rankingList.replaceChildren();
+  const rows=records.filter(item=>item.createdAt>=periodStart(period)).sort((a,b)=>b.score-a.score||a.createdAt-b.createdAt).slice(0,50);
+  const labels={day:'오늘',week:'이번 주',month:'이번 달'};
+  if(!rows.length){rankingMessage.textContent=source==='firebase'?'아직 등록된 점수가 없어요.':`${labels[period]} 기기 기록이 없어요.`;return;}
+  rankingMessage.textContent=source==='firebase'?`${labels[period]} 전체 랭킹`:`Firebase 연결 전 · ${labels[period]} 이 기기 기록`;
+  rows.forEach((record,index)=>{
+    const row=document.createElement('li');
+    const rank=document.createElement('span');rank.textContent=String(index+1);
+    const nickname=document.createElement('strong');nickname.textContent=record.nickname;
+    const scoreText=document.createElement('output');scoreText.textContent=scoreFormat.format(record.score)+'점';
+    row.append(rank,nickname,scoreText);rankingList.append(row);
+  });
+}
+async function refreshRankings(period=selectedRankingPeriod){
+  selectedRankingPeriod=period;
+  for(const button of document.querySelectorAll('[data-ranking-period]')) button.setAttribute('aria-selected',String(button.dataset.rankingPeriod===period));
+  rankingMessage.textContent='랭킹을 불러오는 중이에요.';
+  try {
+    if(window.fruitPopLeaderboard?.getScores){
+      const records=await window.fruitPopLeaderboard.getScores(period);
+      renderRankingRows(records,period,'firebase');
+      return;
+    }
+  } catch(error) { console.warn('공용 랭킹을 불러오지 못했습니다.',error); }
+  renderRankingRows(loadLocalScores(),period,'local');
+}
+function openRankings(){
+  if(!rankingDialog.open) rankingDialog.showModal();
+  refreshRankings(selectedRankingPeriod);
+}
+function submitScoreRecord(finalScore,nickname){
+  const record={id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,nickname,score:finalScore,createdAt:Date.now(),skin:gameSkin,scoringMode};
+  const records=loadLocalScores();
+  records.push(record);
+  try {localStorage.setItem('fruit-pop-score-history-v1',JSON.stringify(records.slice(-500)))} catch {}
+  const saveToFirebase=()=>{
+    if(!window.fruitPopLeaderboard?.submitScore) return;
+    Promise.resolve(window.fruitPopLeaderboard.submitScore(record)).catch(error=>console.warn('Firebase 점수 저장에 실패했습니다.',error));
+  };
+  if(window.fruitPopLeaderboard?.submitScore) saveToFirebase();
+  else window.addEventListener('fruit-pop-leaderboard-ready',saveToFirebase,{once:true});
+}
+for(const button of document.querySelectorAll('[data-ranking-period]')) button.addEventListener('click',()=>refreshRankings(button.dataset.rankingPeriod));
+rankingDialog.addEventListener('close',()=>{if(gameRunning&&!ended)game.focus({preventScroll:true});});
 function showMenuInfo(title, message){
   menuInfoTitle.textContent = title;
   menuInfoText.textContent = message;
   menuInfo.showModal();
 }
-document.querySelector('#show-best').addEventListener('click', ()=>{
-  showMenuInfo('내 최고 점수', scoreFormat.format(best) + '점');
-});
+document.querySelector('#show-rankings').addEventListener('click',openRankings);
 document.querySelector('#show-help').addEventListener('click', ()=>{
   menuInfoTitle.textContent='게임 방법';
   menuInfoText.innerHTML='<p class="help-intro">떨어뜨린 과일이 같은 종류끼리 닿으면 한 단계 큰 과일로 합쳐져요. 같은 과일을 모아 수박을 만들어 보세요.</p><div class="help-fruits" aria-label="작은 과일부터 큰 과일까지 성장 순서"></div><p class="help-rule">과일을 놓을 위치를 정해 클릭하거나 터치하세요. 박스 위로 과일이 넘치면 게임이 끝나요.</p><details class="help-scoring"><summary>점수 계산</summary><ul><li>합체하는 과일의 단계가 기본 점수예요. 체리 2개는 1점, 사과 2개는 6점이에요.</li><li>빠르게 연속 합체하면 1점부터 최대 5점까지 추가돼요.</li><li>한 번의 낙하로 합체가 이어지면 2단에서 15점, 4단에서 40점의 연쇄 보너스를 받아요.</li><li>멜론을 만들면 50점, 수박을 만들면 100점이 추가돼요. 무제한 모드에서는 수박 두 개가 합쳐질 때도 점수를 얻어요.</li></ul></details>';
@@ -900,7 +1123,7 @@ document.querySelector('#show-help').addEventListener('click', ()=>{
 
 applyMusicVolume();
 startMusic();
-let previous=performance.now(),remaining=0;
+let previous=performance.now(),remaining=0,lastSavedClock=0;
 function frame(now){
   if(!gameRunning){
     previous = now;
@@ -910,6 +1133,8 @@ function frame(now){
   }
   remaining+=Math.min(.05,Math.max(0,(now-previous)/1000));previous=now;
   while(remaining>=1/120){tick(1/120);remaining-=1/120;}
-  render();requestAnimationFrame(frame);
+  render();
+  if(gameRunning && !ended && clock-lastSavedClock>=2){saveGameState();lastSavedClock=clock;}
+  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
