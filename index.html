@@ -60,6 +60,20 @@
     <label><input type="radio" name="game-mode" value="custom">커스텀</label>
     <p>오리지널은 기본 규칙으로 플레이해요. 커스텀에서는 아래 규칙과 효과를 직접 조절할 수 있어요.</p>
   </fieldset>
+  <fieldset id="skin-options" class="skin-options" disabled>
+    <legend>게임 스킨</legend>
+    <label><input type="radio" name="game-skin" value="basic" checked>기본</label>
+    <label><input type="radio" name="game-skin" value="switch">스위치</label>
+    <form id="skin-password-form" hidden>
+      <label for="skin-password">스위치 모드 비밀번호</label>
+      <input id="skin-password" type="password" autocomplete="off" required aria-describedby="skin-password-error">
+      <p id="skin-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
+      <div class="skin-form-actions">
+        <button id="skin-cancel" type="button">취소</button>
+        <button type="submit">확인</button>
+      </div>
+    </form>
+  </fieldset>
   <fieldset id="custom-game-options" class="custom-game-options" disabled>
     <legend>커스텀 옵션</legend>
     <fieldset class="score-mode-options">
@@ -87,11 +101,6 @@
         <li>얼음: 주변 과일의 움직임을 잠시 멈춰요.</li>
       </ul>
     </fieldset>
-    <fieldset class="skin-options">
-      <legend>게임 스킨</legend>
-      <label><input type="radio" name="game-skin" value="basic" checked>기본</label>
-      <label><input type="radio" name="game-skin" value="switch">스위치</label>
-    </fieldset>
     <fieldset id="basic-theme-options" class="theme-options">
       <legend>테마별 컬러</legend>
       <div class="theme-preset-grid" role="radiogroup" aria-label="컬러 테마">
@@ -106,29 +115,26 @@
         <label>게임 상자<input id="theme-box" type="color" value="#f4e3b4"></label>
         <label>장식 요소<input id="theme-elements" type="color" value="#f2d18d"></label>
       </div>
+      <fieldset class="theme-background-options">
+        <legend>배경 무늬</legend>
+        <label><input type="radio" name="theme-background-style" value="solid">단색</label>
+        <label><input type="radio" name="theme-background-style" value="pattern" checked>패턴</label>
+        <label><input type="radio" name="theme-background-style" value="gradient">그라데이션</label>
+      </fieldset>
       <p>프리셋을 고르면 배경, 상자, 점수 패널 색이 함께 바뀌어요. 직접 조합하고 싶을 땐 커스텀을 선택하세요.</p>
     </fieldset>
-    <fieldset class="debug-options">
-      <legend>디버그 모드</legend>
-      <p id="debug-help" class="debug-help" hidden>게임 화면에서 숫자 1–8로 체리부터 복숭아까지 선택하고, 9로 멜론을 놓을 수 있어요. 멜론 두 개를 합치면 수박이 나옵니다.</p>
-      <p id="debug-status" class="debug-status" role="status" aria-live="polite">꺼짐</p>
-      <button id="debug-toggle" type="button" aria-pressed="false">디버그 모드 켜기</button>
-      <form id="debug-password-form" hidden>
-        <label for="debug-password">디버그 비밀번호</label>
-        <input id="debug-password" type="password" autocomplete="off" required aria-describedby="debug-password-error">
-        <p id="debug-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
-        <div class="skin-form-actions">
-          <button id="debug-cancel" type="button">취소</button>
-          <button type="submit">확인</button>
-        </div>
-      </form>
-    </fieldset>
-    <form id="skin-password-form" hidden>
-      <label for="skin-password">스위치 모드 비밀번호</label>
-      <input id="skin-password" type="password" autocomplete="off" required aria-describedby="skin-password-error">
-      <p id="skin-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
+  </fieldset>
+  <fieldset id="debug-options" class="debug-options" disabled>
+    <legend>디버그 모드</legend>
+    <p id="debug-help" class="debug-help" hidden>게임 화면에서 숫자 1–8로 체리부터 복숭아까지 선택하고, 9로 멜론을 놓을 수 있어요. 멜론 두 개를 합치면 수박이 나옵니다.</p>
+    <p id="debug-status" class="debug-status" role="status" aria-live="polite">꺼짐</p>
+    <button id="debug-toggle" type="button" aria-pressed="false">디버그 모드 켜기</button>
+    <form id="debug-password-form" hidden>
+      <label for="debug-password">디버그 비밀번호</label>
+      <input id="debug-password" type="password" autocomplete="off" required aria-describedby="debug-password-error">
+      <p id="debug-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
       <div class="skin-form-actions">
-        <button id="skin-cancel" type="button">취소</button>
+        <button id="debug-cancel" type="button">취소</button>
         <button type="submit">확인</button>
       </div>
     </form>
