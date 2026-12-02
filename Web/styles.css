@@ -1,7 +1,9 @@
+@font-face{font-family:"Jua";src:url("assets/fonts/Jua-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{overscroll-behavior-y:none}
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
-:root{color-scheme:light;font-family:system-ui,"Malgun Gothic",sans-serif;background:#d7b37d;color:#51351f}
+:root{color-scheme:light;font-family:"Jua",system-ui,"Malgun Gothic",sans-serif;background:#d7b37d;color:#51351f}
+button,input,textarea,select{font-family:inherit}
 body{margin:0;min-height:100svh;background:linear-gradient(180deg,#d4a66e 0 34%,#a36b37 34% 45%,#edda9e 45% 100%);overflow-x:hidden}
 body:before{content:"";position:fixed;inset:46% 0 0;background:repeating-linear-gradient(0deg,#fff7cf45 0 32px,#dfc07948 34px 67px);pointer-events:none}
 body:has(#game-screen:not([hidden])) {
@@ -33,6 +35,7 @@ h2{margin:0;color:#fff4c9;font-size:clamp(1rem,1.7vw,1.4rem);font-weight:850;tex
 .rank-list strong,.rank-list output{font-size:clamp(.78rem,1.3vw,.98rem)}
 .rank-list output{font-weight:900}
 .center-stage{width:min(100%,460px);justify-self:center}
+.center-stage{aspect-ratio:480 / 690}
 .game-title{display:flex;align-items:center;justify-content:space-between;margin:0 8px 8px;color:#fff2be;font-weight:850;text-shadow:0 1px #8f632b}
 .game-title span:first-child{font-size:.78rem;letter-spacing:.15em;opacity:.85}
 .game-title span:last-child{font-size:.93rem}
@@ -120,6 +123,8 @@ footer{display:flex;justify-content:center;gap:clamp(20px,5vw,70px);margin-top:1
     gap: clamp(14px, 2.4svh, 22px);
   }
   .right-rail {
+    align-self: stretch;
+    justify-content: space-between;
     gap: clamp(24px, 7.2svh, 58px);
   }
   footer {
@@ -147,6 +152,10 @@ footer{display:flex;justify-content:center;gap:clamp(20px,5vw,70px);margin-top:1
 
 [hidden] {
   display: none !important;
+}
+.ranking-title-switch,
+.switch-daily-list {
+  display: none;
 }
 .start-menu {
   position: relative;
@@ -673,6 +682,7 @@ main > footer:empty {
 
 #drop-cloud {
   position: absolute;
+  z-index: 0;
   top: 0;
   left: 0;
   width: 125%;
@@ -681,6 +691,7 @@ main > footer:empty {
 }
 #game {
   position: relative;
+  z-index: 1;
 }
 
 .help-scoring {
@@ -1587,4 +1598,414 @@ body[data-game-skin="basic"][data-theme-background-style="gradient"] #game-scree
     margin: 0;
     transform: translateX(-50%);
   }
+}
+
+/* Switch skin: match the reference's tall centered box and side bubbles on wide screens. */
+@media (min-width: 901px) and (orientation: landscape) {
+  body[data-game-skin="switch"] #game-screen {
+    width: 100%;
+    height: 100svh;
+    min-height: 100svh;
+    max-width: 1440px;
+    overflow: hidden;
+    padding: 0 clamp(14px, 3vw, 42px);
+  }
+  body[data-game-skin="switch"] #game-screen > header {
+    top: 10px;
+    right: clamp(14px, 3vw, 42px);
+  }
+  body[data-game-skin="switch"] #game-screen .game-layout {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(39.2vw, calc(100svh * 480 / 690), 760px)) minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(16px, 2vw, 40px);
+  }
+  body[data-game-skin="switch"] #game-screen .center-stage {
+    grid-column: 2;
+    align-self: end;
+    justify-self: center;
+    width: min(39.2vw, calc((100svh - 16px) * 480 / 690), 760px);
+    max-width: 760px;
+    height: auto;
+    aspect-ratio: 480 / 690;
+    margin-inline: 0;
+    transform: none;
+  }
+  body[data-game-skin="switch"] #game-screen .left-rail {
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(12px, 2.3vh, 20px);
+    padding: clamp(70px, 11vh, 82px) 0 clamp(28px, 9vh, 65px);
+  }
+  body[data-game-skin="switch"] #game-screen .score-card {
+    position: relative;
+    left: clamp(-16px, -1vw, -9px);
+    flex: 0 0 auto;
+    width: min(100%, clamp(190px, 18.5vw, 356px));
+    max-width: 100%;
+    min-height: 0;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 13% 5% at 25% 22%, #fffbe0a8, transparent 100%),
+      radial-gradient(ellipse 7% 4% at 79% 84%, #fff8dc82, transparent 100%),
+      radial-gradient(circle at 50% 47%, #f1cc9460 0 58%, #f8dfad49 68%, transparent 73%);
+    box-shadow: inset 0 0 22px #fff3d98c, 0 6px 14px #704b2235;
+  }
+  body[data-game-skin="switch"] #game-screen .score-card h2 {
+    top: -3%;
+    font-size: clamp(1.2rem, 1.9vw, 2rem);
+    color: #ffe7a4;
+    -webkit-text-stroke: 1.7px #81501f;
+    paint-order: stroke fill;
+    text-shadow: 0 2px #74471e;
+  }
+  body[data-game-skin="switch"] #game-screen .score-card > output {
+    margin-top: 7px;
+    font-size: clamp(2.7rem, 4.4vw, 5.2rem);
+    line-height: 1;
+    color: #f4bd54;
+    -webkit-text-stroke: 1.2px #8b5420;
+    paint-order: stroke fill;
+    text-shadow: 0 2px #74461e;
+  }
+  body[data-game-skin="switch"] #game-screen .score-card p {
+    margin-top: 5px;
+    font-size: clamp(.8rem, 1.25vw, 1rem);
+    color: #fff0c4;
+    text-shadow: 0 1px #855626;
+  }
+  body[data-game-skin="switch"] #game-screen .score-card strong {
+    font-size: clamp(1.25rem, 2.3vw, 2.3rem);
+    color: #ffe5a1;
+    -webkit-text-stroke: .7px #885320;
+    paint-order: stroke fill;
+    text-shadow: 0 2px #73491f;
+  }
+  body[data-game-skin="switch"] #game-screen .ranking-card {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: min(300px, 100%);
+    max-width: 300px;
+    height: 320px;
+    min-height: 320px;
+    border: 2px solid #fff4c7bd;
+    border-radius: 32px;
+    background: linear-gradient(160deg, #fff4c9e8, #f4e6b6d9 68%, #fff9d9e8);
+    box-shadow: inset 0 2px 10px #fffdf0b8, 0 8px 18px #79532532;
+  }
+  body[data-game-skin="switch"] #game-screen .ranking-card h2 {
+    flex: 0 0 auto;
+    padding: 21px 8px 4px;
+    color: #fff1c2;
+    font-size: 21px;
+    -webkit-text-stroke: 2.2px #70411d;
+    paint-order: stroke fill;
+    text-shadow: 0 2px #68401f, 0 0 1px #68401f;
+  }
+  body[data-game-skin="switch"] #game-screen .ranking-title-default,
+  body[data-game-skin="switch"] #game-screen .summary-rank-list {
+    display: none;
+  }
+  .ranking-title-switch {
+    display: none;
+  }
+  body[data-game-skin="switch"] #game-screen .ranking-title-switch {
+    position: relative;
+    display: block;
+  }
+  body[data-game-skin="switch"] #game-screen .ranking-title-switch::after {
+    display: block;
+    width: 12px;
+    height: 13px;
+    margin: 5px auto 0;
+    border-radius: 7px 7px 4px 4px;
+    background: radial-gradient(circle at 50% 25%, #bc9658 0 3px, transparent 3.5px),
+      radial-gradient(ellipse at 50% 100%, #bc9658 0 6px, transparent 6.5px);
+    content: "";
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    padding-bottom: 10px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > span {
+    width: 42px;
+    height: 44px;
+    font-size: 1.05rem;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > span::before {
+    bottom: -9px;
+    height: 15px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > strong.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > output {
+    grid-column: 2;
+    justify-self: center;
+    font-size: clamp(1.2rem, 2.2vw, 1.8rem);
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current {
+    color: #4b7191;
+    background: #b8d8e7e8;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: center;
+    color: #577c9a;
+    font-size: clamp(.62rem, .9vw, .76rem);
+    font-weight: 950;
+    text-align: center;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > output {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin-bottom: 5px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > span {
+    background: linear-gradient(145deg, #e5f3fa, #769db2);
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > span::before {
+    background: #668da3;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-empty {
+    grid-column: 1 / -1;
+    display: grid;
+    place-items: center;
+    color: #856740;
+    background: #f8edcf80;
+    font-size: .86rem;
+    font-weight: 750;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    padding-bottom: 10px;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li {
+    grid-template-columns: clamp(56px, 4.4vw, 84px) minmax(0, 1fr) auto;
+    gap: 8px;
+    min-height: 0;
+    padding: 5px 12px;
+    color: #8a672e;
+    font-size: clamp(.82rem, 1.35vw, 1.5rem);
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(1) {
+    background: #f5df8fc9;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(2) {
+    color: #4b7191;
+    background: #dce9e8e8;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(3) {
+    color: #9d6446;
+    background: #edc69ebd;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li > span {
+    position: relative;
+    z-index: 0;
+    display: grid;
+    width: clamp(42px, 3.3vw, 62px);
+    height: clamp(44px, 3.5vw, 68px);
+    place-items: center;
+    border: 2px solid #fff6d2;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ffe985, #d39231);
+    color: #fffdf2;
+    font-size: clamp(.9rem, 1.2vw, 1.3rem);
+    font-weight: 950;
+    text-shadow: 0 1px 2px #764a1d;
+    box-shadow: 0 2px 4px #79532555;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li > span::before {
+    position: absolute;
+    z-index: -1;
+    right: 3px;
+    bottom: -7px;
+    left: 3px;
+    height: clamp(12px, 1vw, 18px);
+    background: #cc7a32;
+    clip-path: polygon(0 0, 100% 0, 76% 100%, 50% 70%, 24% 100%);
+    content: "";
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(2) > span {
+    background: linear-gradient(145deg, #e5f3fa, #769db2);
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(2) > span::before {
+    background: #668da3;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(3) > span {
+    background: linear-gradient(145deg, #ffe1a0, #b77747);
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list li:nth-child(3) > span::before {
+    background: #a96443;
+  }
+  body[data-game-skin="switch"] #game-screen .rank-list strong,
+  body[data-game-skin="switch"] #game-screen .rank-list output {
+    font-size: clamp(.9rem, 1.55vw, 1.8rem);
+    font-weight: 900;
+  }
+  body[data-game-skin="switch"] #game-screen .summary-rank-list {
+    display: none;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list {
+    grid-template-rows: repeat(3, minmax(0, 1fr)) 20px minmax(0, 1fr);
+    padding-bottom: 18px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li {
+    grid-template-columns: 52px minmax(0, 1fr);
+    font-size: 16px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > span {
+    width: 39px;
+    height: 42px;
+    font-size: 15px;
+    border-radius: 42%;
+    box-shadow: 0 2px 4px #79532555, -7px 2px 0 -2px #e4bd4f, 7px 2px 0 -2px #e4bd4f;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li:nth-child(2) > span {
+    box-shadow: 0 2px 4px #79532555, -7px 2px 0 -2px #8db6c5, 7px 2px 0 -2px #8db6c5;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li:nth-child(3) > span {
+    box-shadow: 0 2px 4px #79532555, -7px 2px 0 -2px #cc8953, 7px 2px 0 -2px #cc8953;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > span::before {
+    bottom: -9px;
+    height: 15px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li > output {
+    grid-column: 2;
+    justify-self: center;
+    font-size: 26px;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current {
+    position: relative;
+    grid-row: 5;
+    color: #4b7191;
+    background: #b8d8e7e8;
+    margin-top: 0;
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > span {
+    box-shadow: 0 2px 4px #79532555, -7px 2px 0 -2px #8db6c5, 7px 2px 0 -2px #8db6c5;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > strong {
+    position: absolute;
+    top: -18px;
+    right: 0;
+    left: 0;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: start;
+    justify-self: center;
+    font-size: 12px;
+    line-height: 14px;
+    text-align: center;
+  }
+  body[data-game-skin="switch"] #game-screen .switch-daily-list li.is-current > output {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    margin: 0;
+  }
+  body[data-game-skin="switch"] #game-screen .right-rail {
+    justify-content: space-between;
+    gap: 16px;
+    padding: clamp(70px, 11vh, 82px) 0 clamp(28px, 9vh, 65px);
+  }
+  body[data-game-skin="switch"] #game-screen .next-card {
+    position: relative;
+    left: clamp(4px, .55vw, 10px);
+    flex: 0 0 auto;
+    width: min(100%, clamp(174px, 15.6vw, 300px));
+    max-width: 100%;
+    min-height: 0;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 13% 5% at 25% 22%, #fffbe0a8, transparent 100%),
+      radial-gradient(ellipse 7% 4% at 79% 84%, #fff8dc82, transparent 100%),
+      radial-gradient(circle at 50% 47%, #f1cc9460 0 58%, #f8dfad49 68%, transparent 73%);
+    box-shadow: inset 0 0 22px #fff3d98c, 0 6px 14px #704b2235;
+  }
+  body[data-game-skin="switch"] #game-screen :is(.score-card, .next-card)::after {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 10% 3.5% at 24% 22%, #fffef0 0 46%, #fffbe388 72%, transparent 100%),
+      radial-gradient(ellipse 4% 5% at 80% 84%, #fffde6 0 35%, #fff8d899 70%, transparent 100%);
+    filter: blur(.35px);
+    opacity: 1;
+    transform: none;
+  }
+  body[data-game-skin="switch"] #game-screen .next-card h2 {
+    top: -2%;
+    font-size: clamp(1.15rem, 1.9vw, 1.9rem);
+    color: #ffe7a4;
+    -webkit-text-stroke: 1.7px #81501f;
+    paint-order: stroke fill;
+    text-shadow: 0 2px #74471e;
+  }
+  body[data-game-skin="switch"] #game-screen #next {
+    width: 31%;
+    margin-top: 12px;
+  }
+  body[data-game-skin="switch"] #game-screen .evolution-card {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  body[data-game-skin="switch"] #game-screen .evolution-card h2 {
+    margin-bottom: 9px;
+    font-size: clamp(1rem, 1.8vw, 1.8rem);
+    color: #ffe7a4;
+    -webkit-text-stroke: 1.7px #81501f;
+    paint-order: stroke fill;
+    text-shadow: 0 2px #74471e;
+  }
+  body[data-game-skin="switch"] #game-screen .evolution-ring.has-evolution-art {
+    width: min(100%, clamp(230px, 22.5vw, 430px));
+  }
+  body[data-game-skin="switch"] #game-screen .evolution-card {
+    position: relative;
+    left: clamp(6px, .9vw, 14px);
+  }
+}
+
+/* Keep the playfield's portrait ratio after the narrow-screen overrides. */
+@media (max-width: 900px) and (orientation: landscape) {
+  #game-screen .center-stage {
+    width: min(40vw, calc((100svh - 8px) * 480 / 690));
+    height: min(calc(100svh - 8px), calc(40vw * 690 / 480));
+    max-width: none;
+    height: auto;
+    aspect-ratio: 480 / 690;
+  }
+  #game-screen .board,
+  #game-screen #game {
+    width: 100%;
+    height: 100%;
+  }
+  #game-screen #game { aspect-ratio: auto; }
 }

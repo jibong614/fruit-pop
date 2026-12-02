@@ -37,7 +37,7 @@
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
-  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.12</small>
+  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.32</small>
 </section>
 <dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
   <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>
@@ -151,12 +151,12 @@
       <legend>특수 아이템</legend>
       <label><input type="radio" name="special-items" value="none" checked>없음 (기본)</label>
       <label><input type="radio" name="special-items" value="random">랜덤 아이템 등장</label>
-      <p>아이템 아이콘 옆 말풍선에서 효과를 확인할 수 있어요. 대부분 바닥에 닿으면 발동하고, 충격파는 과일에 맞으면 주변 과일을 튕겨내요.</p>
+      <p>아이템은 과일이나 바닥에 닿으면 발동해요. 얼음에 걸린 과일은 푸른 테두리로 표시됩니다.</p>
       <ul class="special-item-examples">
-        <li>폭탄: 주변 과일을 제거해요.</li>
-        <li>충격파: 과일에 맞으면 주변 과일을 튕겨내요.</li>
-        <li>합체 구슬: 가까운 과일들을 종류와 관계없이 한 단계 높은 과일로 합쳐요. 수박은 제외돼요.</li>
-        <li>얼음: 주변 과일의 움직임을 잠시 멈춰요.</li>
+        <li>폭탄: 맞은 곳 주변 과일을 제거해요.</li>
+        <li>충격파: 과일에 맞으면 주변 과일을 위와 바깥쪽으로 강하게 튕겨요.</li>
+        <li>합체 구슬: 가까운 과일 둘을 합치고, 하나만 있으면 한 단계 성장시켜요. 수박은 대상에서 제외돼요.</li>
+        <li>얼음: 주변 과일을 3초 동안 얼려 움직임과 합체를 멈춰요.</li>
       </ul>
     </fieldset>
   </fieldset>
@@ -206,12 +206,14 @@
 <p>최고 <strong id="best">0</strong></p>
 </section>
 <section class="ranking-card">
-<h2>오늘의 기록</h2>
-<ol class="rank-list">
+<h2 class="ranking-title-default">오늘의 기록</h2>
+<h2 class="ranking-title-switch">오늘의 순위</h2>
+<ol class="rank-list summary-rank-list">
 <li><span>1</span><strong>최고 기록</strong><output id="rank-best">0</output></li>
 <li><span>2</span><strong>이번 점수</strong><output id="rank-score">0</output></li>
 <li><span>3</span><strong>연쇄 기록</strong><output id="rank-chain">0</output></li>
 </ol>
+<ol id="switch-daily-list" class="rank-list switch-daily-list" aria-label="오늘의 순위"></ol>
 </section>
 </aside>
 <section class="center-stage" aria-label="게임">

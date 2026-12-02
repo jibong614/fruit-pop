@@ -1,5 +1,7 @@
 'use strict';
-const W = 480, H = 690, LEFT = 15, RIGHT = 465, FLOOR = 677, LINE = 166, TOP = 96;
+const W = 480, H = 690, LEFT = 15, RIGHT = 465, LINE = 166, TOP = 96;
+const BASIC_FLOOR = 677, SWITCH_FLOOR = 658;
+const floorY = () => gameSkin === 'switch' ? SWITCH_FLOOR : BASIC_FLOOR;
 const SKIN_KEY = 'fruit-pop-game-skin';
 const GAME_MODE_KEY = 'fruit-pop-game-mode';
 const SCORE_MODE_KEY = 'fruit-pop-score-mode';
@@ -128,6 +130,8 @@ const nextCanvas = document.querySelector('#next'), nx = nextCanvas.getContext('
 const scoreView = document.querySelector('#score'), bestView = document.querySelector('#best');
 const rankScore = document.querySelector('#rank-score'), rankBest = document.querySelector('#rank-best');
 const rankChain = document.querySelector('#rank-chain');
+const switchDailyList = document.querySelector('#switch-daily-list');
+let switchDailyEntries=[],switchDailyEntriesMode='',switchDailyRequest=0,switchDailyWaitingForFirebase=false;
 const evolution = document.querySelector('#evolution');
 const switchEvolution = document.createElement('img');
 switchEvolution.className = 'evolution-art';
@@ -154,6 +158,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, ended, shake, bag;
+const OVERFLOW_GAMEOVER_DELAY = 3;
 let scoreSubmittedForRun = false;
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
 let musicPlayer = desktopMusic ? null : new Audio('assets/bgm-basic.mp3');
@@ -164,6 +169,9 @@ let musicState = 'waiting';
 let desktopMusicRequested = false;
 let debugEnabled = false;
 let lastMerge, combo, audio, effectsGain, sound = true, pointer = null;
+const fruitLaunchPlayer = new Audio('assets/fruit-launch-04.wav');
+fruitLaunchPlayer.preload = 'auto';
+fruitLaunchPlayer.volume = 0.14;
 try {best = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0} catch {}
 try {
   const savedAudio = JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY));
@@ -224,6 +232,7 @@ function updateHud(){
   rankScore.value = scoreFormat.format(score);
   rankBest.value = scoreFormat.format(best);
   rankChain.value = scoreFormat.format(bestChain);
+  renderSwitchDailyRanking();
   nx.clearRect(0,0,nextCanvas.width,nextCanvas.height);
   paintFruit(nx,nextCanvas.width/2,nextCanvas.height/2,35,next,0,1,true);
   nextCanvas.setAttribute('aria-label',fruit[next].name);
@@ -301,6 +310,7 @@ function body(level,x,y,vx=0,vy=0,depth=0){
 function drop(){
   if(ended || clock<readyAt) return;
   unlockAudio();
+  if(!activeItem) playFruitLaunchSound();
   if(activeItem){
     const itemX=clamp(aim,LEFT+SPECIAL_ITEM_RADIUS,RIGHT-SPECIAL_ITEM_RADIUS);
     fallingItems.push({type:activeItem,x:itemX,y:TOP,vy:50,age:0});
@@ -329,6 +339,11 @@ function unlockAudio(){
     } catch {}
   }
   startMusic();
+}
+function playFruitLaunchSound(){
+  if(!sound) return;
+  fruitLaunchPlayer.currentTime = 0;
+  fruitLaunchPlayer.play().catch(()=>{});
 }
 function setMusicState(state){
   musicState = state;
@@ -404,7 +419,7 @@ function merge(a,b){
   const effectFruit = fruit[doubleWatermelon ? a.level : nextLevel];
   const r = effectFruit.radius;
   const x = clamp((a.x+b.x)/2,LEFT+r,RIGHT-r);
-  const y = Math.min(FLOOR-r,(a.y+b.y)/2);
+  const y = Math.min(floorY()-r,(a.y+b.y)/2);
   const drop = activeDropFor(a,b);
   const gain = scoreMerge(a.level,drop);
   const chain = drop ? drop.merges : 1;
@@ -446,8 +461,8 @@ function merge(a,b){
 function walls(p){
   if(p.x<LEFT+p.r){p.x=LEFT+p.r;if(p.vx<0)p.vx*=-.24;}
   if(p.x>RIGHT-p.r){p.x=RIGHT-p.r;if(p.vx>0)p.vx*=-.24;}
-  if(p.y>FLOOR-p.r){
-    p.y=FLOOR-p.r;
+  if(p.y>floorY()-p.r){
+    p.y=floorY()-p.r;
     if(p.vy>0)p.vy=p.vy>95?-p.vy*.24:0;
     p.ground=true;
   }
@@ -456,11 +471,14 @@ function contact(a,b,checkMerge){
   const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
   if(d2>sum*sum) return;
   const watermelonPair = a.level===fruit.length-1;
-  if(checkMerge && a.level===b.level && !(watermelonPair && scoringMode==='basic')){
+  const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
+  if(frozenA && frozenB) return;
+  if(checkMerge && !frozenA && !frozenB && a.level===b.level && !(watermelonPair && scoringMode==='basic')){
     merge(a,b); return;
   }
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
-  const ia=1/(a.r*a.r),ib=1/(b.r*b.r),inv=1/(ia+ib);
+  const ia=frozenA?0:1/(a.r*a.r),ib=frozenB?0:1/(b.r*b.r),inv=1/(ia+ib);
+  if(!inv) return;
   const penetration=(sum-d)*.83*inv;
   a.x-=ux*penetration*ia; a.y-=uy*penetration*ia;
   b.x+=ux*penetration*ib; b.y+=uy*penetration*ib;
@@ -476,16 +494,17 @@ function contact(a,b,checkMerge){
   b.vx+=(impulse*ux-slide*uy)*ib; b.vy+=(impulse*uy+slide*ux)*ib;
   a.spin-=2*slide*ia/a.r; b.spin-=2*slide*ib/b.r;
 }
-function pulseNearbyFruits(x,y,radius,force){
+function pulseNearbyFruits(x,y,radius,horizontalForce,upwardForce){
   for(const p of bodies){
     if(p.dead) continue;
     const dx=p.x-x,dy=p.y-y,distance=Math.hypot(dx,dy);
     if(distance>=radius) continue;
     const falloff=1-distance/radius;
     const inverse=distance?1/distance:0;
-    const impulse=force*falloff/Math.max(1,p.r*.07);
-    p.vx+=dx*inverse*impulse;
-    p.vy+=dy*inverse*impulse-force*falloff*.2;
+    const direction=distance?dx*inverse:(p.x<LEFT+(RIGHT-LEFT)/2?-1:1);
+    p.vx+=direction*horizontalForce*falloff;
+    p.vy-=upwardForce*falloff;
+    p.spin+=direction*falloff*2.8;
     p.ground=false;
   }
 }
@@ -500,8 +519,8 @@ function paintSpecialItemHint(c,x,y,type){
   const descriptions={
     bomb:['폭탄','주변 과일을 없애요'],
     quake:['충격파','과일에 맞으면 튕겨요'],
-    fusion:['합체 구슬','가까운 과일을 합쳐요'],
-    freeze:['얼음','주변 과일을 멈춰요']
+    fusion:['합체 구슬','성장시키거나 합쳐요'],
+    freeze:['얼음','주변 과일을 3초 얼려요']
   }[type];
   if(!descriptions) return;
   const width=160,height=46,radius=10;
@@ -516,51 +535,79 @@ function paintSpecialItemHint(c,x,y,type){
   c.fill();c.stroke();
   c.beginPath();c.moveTo(attachX,top+height*.52-5);c.lineTo(onRight?x+18:x-18,y);c.lineTo(attachX,top+height*.52+5);c.closePath();c.fillStyle='#fff8e8';c.fill();c.stroke();
   c.fillStyle='#68482e';c.textAlign='center';c.textBaseline='middle';
-  c.font='800 14px system-ui, sans-serif';c.fillText(descriptions[0],left+width/2,top+15);
-  c.font='650 12px system-ui, sans-serif';c.fillText(descriptions[1],left+width/2,top+33);
+  c.font='800 14px Jua, sans-serif';c.fillText(descriptions[0],left+width/2,top+15);
+  c.font='650 12px Jua, sans-serif';c.fillText(descriptions[1],left+width/2,top+33);
   c.restore();
 }
-function detonateSpecialItem(item){
+function detonateSpecialItem(item,target=null){
   const {x,y,type}=item;
   if(type==='bomb'){
     let cleared=0;
-    for(const p of bodies) if(Math.hypot(p.x-x,p.y-y)<112){p.dead=true;cleared++;}
+    for(const p of bodies) if(!p.dead && Math.hypot(p.x-x,p.y-y)<126){p.dead=true;cleared++;}
     showSpecialBurst(x,y,'#f08a43',cleared?`폭탄 · ${cleared}개 제거`:'폭탄!',42);
   } else if(type==='quake'){
-    pulseNearbyFruits(x,y,160,560);
+    pulseNearbyFruits(x,y,205,340,820);
     shake=reduce?0:15;
-    showSpecialBurst(x,y,'#e7b84b','충격파!',38);
+    showSpecialBurst(x,y,'#e7b84b','충격파 · 튕김!',68);
   } else if(type==='fusion'){
-    const candidates=bodies.filter(p=>!p.dead && p.level<fruit.length-1 && Math.hypot(p.x-x,p.y-y)<150)
+    const candidates=bodies.filter(p=>!p.dead && p.level<fruit.length-1 && Math.hypot(p.x-x,p.y-y)<195)
       .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
-    if(candidates.length>=2){
-      const [a,b]=candidates;
+    const a=target && !target.dead && target.level<fruit.length-1?target:candidates[0];
+    const b=candidates.find(p=>p!==a);
+    if(a && b){
       const level=Math.min(fruit.length-1,Math.max(a.level,b.level)+1);
       const px=(a.x+b.x)/2,py=(a.y+b.y)/2;
       a.dead=b.dead=true;
-      const created=body(level,clamp(px,LEFT+fruit[level].radius,RIGHT-fruit[level].radius),Math.min(FLOOR-fruit[level].radius,py),0,-75);
+      const created=body(level,clamp(px,LEFT+fruit[level].radius,RIGHT-fruit[level].radius),Math.min(floorY()-fruit[level].radius,py),0,-75);
       created.entered=true;bodies.push(created);
-      showSpecialBurst(px,py,'#d28be7','합체!',fruit[level].radius);
-    } else showSpecialBurst(x,y,'#d28be7','주변 과일이 없어요',30);
+      const gain=scoreMerge(Math.max(a.level,b.level),null);
+      score+=gain;
+      if(score>best){best=score;try{localStorage.setItem(BEST_SCORE_KEY,best)}catch{}}
+      updateHud();popSound(1);shake=reduce?0:Math.max(shake,4);
+      showSpecialBurst(px,py,'#d28be7',`합체! +${scoreFormat.format(gain)}`,fruit[level].radius);
+    } else if(a){
+      const level=a.level+1,px=a.x,py=a.y;
+      a.dead=true;
+      const created=body(level,clamp(px,LEFT+fruit[level].radius,RIGHT-fruit[level].radius),Math.min(floorY()-fruit[level].radius,py),a.vx*.25,-95);
+      created.entered=true;bodies.push(created);
+      const gain=scoreMerge(a.level,null);
+      score+=gain;
+      if(score>best){best=score;try{localStorage.setItem(BEST_SCORE_KEY,best)}catch{}}
+      updateHud();popSound(1);shake=reduce?0:Math.max(shake,4);
+      showSpecialBurst(px,py,'#d28be7',`한 단계 성장! +${scoreFormat.format(gain)}`,fruit[level].radius);
+    } else showSpecialBurst(x,y,'#d28be7','합칠 과일이 없어요',34);
   } else if(type==='freeze'){
     let frozen=0;
     for(const p of bodies){
-      if(p.dead || Math.hypot(p.x-x,p.y-y)>132) continue;
-      p.frozenUntil=clock+1.6;p.vx=0;p.vy=0;p.spin=0;p.ground=false;frozen++;
+      if(p.dead || Math.hypot(p.x-x,p.y-y)>150) continue;
+      p.frozenUntil=Math.max(p.frozenUntil,clock+3);p.vx=0;p.vy=0;p.spin=0;p.ground=false;frozen++;
     }
-    showSpecialBurst(x,y,'#7dcfe3',frozen?'얼음 · 잠시 정지':'얼음!',36);
+    showSpecialBurst(x,y,'#7dcfe3',frozen?`얼음 · ${frozen}개 3초 정지`:'얼음!',42);
   }
+}
+function itemImpactTarget(item,fromY,toY){
+  const low=Math.min(fromY,toY),high=Math.max(fromY,toY);
+  let hit=null,bestDistance=Infinity;
+  for(const p of bodies){
+    if(p.dead) continue;
+    const nearestY=clamp(p.y,low,high);
+    const distance=Math.hypot(p.x-item.x,p.y-nearestY);
+    if(distance<=p.r+SPECIAL_ITEM_RADIUS && distance<bestDistance){hit=p;bestDistance=distance;}
+  }
+  return hit;
 }
 function tickSpecialItems(dt){
   for(const item of fallingItems){
+    const previousY=item.y;
     item.age+=dt;item.vy+=1080*dt;item.y+=item.vy*dt;
-    if(item.type==='quake' && bodies.some(p=>!p.dead && Math.hypot(p.x-item.x,p.y-item.y)<p.r+SPECIAL_ITEM_RADIUS)){
+    const target=itemImpactTarget(item,previousY,item.y);
+    if(target){
       item.dead=true;
-      detonateSpecialItem(item);
+      detonateSpecialItem({...item,x:target.x,y:target.y},target);
       continue;
     }
-    if(item.y+SPECIAL_ITEM_RADIUS>=FLOOR){
-      item.y=FLOOR-SPECIAL_ITEM_RADIUS;
+    if(item.y+SPECIAL_ITEM_RADIUS>=floorY()){
+      item.y=floorY()-SPECIAL_ITEM_RADIUS;
       item.dead=true;
       detonateSpecialItem(item);
     }
@@ -612,9 +659,9 @@ function tick(dt){
     if(depth>=threshold) dangerousDepth=Math.max(dangerousDepth,depth/threshold);
   }
   overflow = dangerousDepth
-    ? overflow + dt*Math.min(1.65,1+(dangerousDepth-1)*.25)
+    ? Math.min(OVERFLOW_GAMEOVER_DELAY,overflow+dt)
     : Math.max(0,overflow-2*dt);
-  if(overflow>=1.15){
+  if(overflow>=OVERFLOW_GAMEOVER_DELAY){
     ended=true; resultView.textContent=scoreFormat.format(score)+'점';
     overView.hidden=false; document.querySelector('#again').focus();
     clearSavedGame();
@@ -640,6 +687,26 @@ function paintSpecialItem(c,x,y,r,type){
   } else if(type==='freeze'){
     c.beginPath();c.moveTo(0,-r*.53);c.lineTo(0,r*.53);c.moveTo(-r*.46,-r*.27);c.lineTo(r*.46,r*.27);c.moveTo(r*.46,-r*.27);c.lineTo(-r*.46,r*.27);c.strokeStyle='#f3fcff';c.lineWidth=Math.max(1.5,r*.1);c.stroke();
   }
+  c.restore();
+}
+function paintFrozenOverlay(c,p){
+  const r=p.r;
+  c.save();c.translate(p.x,p.y);c.rotate(p.angle);c.globalAlpha=.58+.08*Math.sin(clock*8);
+  c.beginPath();c.arc(0,0,r*.96,0,Math.PI*2);
+  c.fillStyle='rgba(108,220,246,.18)';c.fill();
+  c.strokeStyle='#d9fbff';c.lineWidth=Math.max(2,r*.07);c.stroke();
+  const sx=r*.53,sy=-r*.53,size=r*.19;
+  c.beginPath();
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3;
+    const dx=Math.cos(a)*size,dy=Math.sin(a)*size;
+    c.moveTo(sx-dx,sy-dy);c.lineTo(sx+dx,sy+dy);
+    for(const side of [-1,1]){
+      const ex=sx+dx*side,ey=sy+dy*side;
+      c.moveTo(ex,ey);c.lineTo(ex-dx*.38+dy*.32,ey-dy*.38-dx*.32);
+    }
+  }
+  c.strokeStyle='#f3ffff';c.lineWidth=Math.max(1.5,r*.055);c.lineCap='round';c.stroke();
   c.restore();
 }
 function paintWatermelonSmoke(c,fx){
@@ -740,10 +807,11 @@ function paintFruit(c,x,y,r,level,angle,scale=1,fitPreview=false,worried=false){
 }
 function paintDropCloud(ctx, x, fruitRadius) {
   if(gameSkin !== 'switch' || !dropCloudSprite.complete || !dropCloudSprite.naturalWidth) return;
-  const scale = .87;
-  const cloudX = x + 40 * scale;
-  const cloudY = TOP - fruitRadius * .27 - 23 * scale;
-  ctx.drawImage(dropCloudSprite, cloudX-80*scale, cloudY-50*scale,160*scale,90*scale);
+  const scale = .82;
+  const verticalScale = scale * 116 / 90;
+  const cloudX = x + 55 * scale;
+  const cloudY = TOP - fruitRadius * .27 - 27 * scale;
+  ctx.drawImage(dropCloudSprite, cloudX-80*scale, cloudY-50*verticalScale,160*scale,90*verticalScale);
 }
 
 function render(){
@@ -767,15 +835,18 @@ function render(){
   if(shake)gfx.translate(shakeX,shakeY);
 
   const rimTop = LINE - 60;
-  const glass = gfx.createLinearGradient(0,LINE,0,FLOOR);
-  glass.addColorStop(0,hexRgba(blendHex(themeColors.box,'#fff7df',.45),.82));
-  glass.addColorStop(1,hexRgba(blendHex(themeColors.box,'#fffdf0',.25),.9));
+  const boxColor=gameSkin==='switch'?'#ead8ad':themeColors.box;
+  const frameColor=gameSkin==='switch'?'#f2d779':themeColors.elements;
+  const floor = floorY();
+  const glass = gfx.createLinearGradient(0,LINE,0,floor);
+  glass.addColorStop(0,hexRgba(blendHex(boxColor,'#fff7df',.45),.82));
+  glass.addColorStop(1,hexRgba(blendHex(boxColor,'#fffdf0',.25),.9));
   gfx.beginPath();
-  gfx.roundRect(LEFT,LINE,RIGHT-LEFT,FLOOR-LINE,12);
+  gfx.roundRect(LEFT,LINE,RIGHT-LEFT,floor-LINE,12);
   gfx.fillStyle=glass;
   gfx.fill();
   gfx.lineWidth=7;
-  gfx.strokeStyle=themeColors.elements;
+  gfx.strokeStyle=frameColor;
   gfx.stroke();
 
   gfx.beginPath();
@@ -784,10 +855,13 @@ function render(){
   gfx.lineTo(RIGHT-35, rimTop);
   gfx.lineTo(RIGHT, LINE+5);
   gfx.closePath();
-  gfx.fillStyle=hexRgba(themeColors.box,.78);
+  const lid = gfx.createLinearGradient(0,rimTop,0,LINE+5);
+  lid.addColorStop(0,hexRgba(blendHex(boxColor,'#fff3c7',.58),.86));
+  lid.addColorStop(1,hexRgba(blendHex(boxColor,'#d9b968',.28),.88));
+  gfx.fillStyle=lid;
   gfx.fill();
   gfx.lineJoin='round';
-  gfx.strokeStyle=overflowWarning ? (overflow>.55?'#cc4f4e':'#e8874f') : themeColors.elements;
+  gfx.strokeStyle=overflowWarning ? (overflow>OVERFLOW_GAMEOVER_DELAY/2?'#cc4f4e':'#e8874f') : frameColor;
   gfx.stroke();
 
   if(!ended){
@@ -795,7 +869,7 @@ function render(){
     const x = clamp(aim, LEFT+r, RIGHT-r);
     gfx.beginPath();
     gfx.moveTo(x, TOP-4);
-    gfx.lineTo(x, FLOOR-3);
+    gfx.lineTo(x, floor-3);
     gfx.strokeStyle = 'rgba(102,75,39,.24)';
     gfx.lineWidth = 6;
     gfx.stroke();
@@ -815,14 +889,15 @@ function render(){
   for(const p of bodies){
     const age=clock-p.born;
     const scale=p.level>0 && p.depth && !reduce?1+.19*Math.sin(age*25)*Math.max(0,1-age*3):1;
-    if(p.y+p.r>=FLOOR-9)ellipse(gfx,p.x,FLOOR-2,p.r*.84,4,'#71542d38');
+    if(p.y+p.r>=floor-9)ellipse(gfx,p.x,floor-2,p.r*.84,4,'#71542d38');
     const trembling = overflowWarning && !reduce && !ended;
-    const amplitude = 1.2 + Math.min(2,overflow*2);
+    const amplitude = 1.2 + Math.min(2,overflow*2/OVERFLOW_GAMEOVER_DELAY);
     const phase = clock*77 + p.x*.12 + p.y*.08;
     const trembleX = trembling ? Math.sin(phase)*amplitude : 0;
     const trembleY = trembling ? Math.cos(phase*1.13)*amplitude*.55 : 0;
     const tilt = trembling ? Math.sin(phase*.91)*.035 : 0;
     paintFruit(gfx,p.x+trembleX,p.y+trembleY,p.r,p.level,p.angle+tilt,scale,false,overflowWarning);
+    if(p.frozenUntil>clock) paintFrozenOverlay(gfx,p);
   }
   for(const item of fallingItems) paintSpecialItem(gfx,item.x,item.y,SPECIAL_ITEM_RADIUS,item.type);
   for(const f of effects){
@@ -843,7 +918,7 @@ function render(){
       else ellipse(gfx,px,py,p.size,p.size*.7,f.color);
     });
     gfx.globalAlpha=Math.min(1,(.72-v)*4);
-    gfx.textAlign='center';gfx.font=f.streak>1?'900 24px system-ui':'800 17px system-ui';
+    gfx.textAlign='center';gfx.font=f.streak>1?'900 24px Jua':'800 17px Jua';
     gfx.lineWidth=5;gfx.strokeStyle='#302040';gfx.fillStyle='#ffe394';
     const message=f.message||(f.streak>1?f.streak+'연쇄!  +'+scoreFormat.format(f.gain):'+'+scoreFormat.format(f.gain));
     const tx=clamp(f.x,72,W-72),ty=Math.max(28,f.y-f.r-9-v*40);
@@ -928,6 +1003,7 @@ function startFreshGame(){
   gameRunning = true;
   startMenu.hidden = true;
   gameScreen.hidden = false;
+  refreshSwitchDailyRanking();
   game.focus();
   unlockAudio();
   saveGameState();
@@ -959,6 +1035,7 @@ resumeButton.addEventListener('click',()=>{
   gameRunning=true;
   startMenu.hidden=true;
   gameScreen.hidden=false;
+  refreshSwitchDailyRanking();
   game.focus();
   unlockAudio();
   saveGameState();
@@ -1079,6 +1156,7 @@ function chooseGameSkin(skin){
   gameSkin = skin;
   try {localStorage.setItem(SKIN_KEY,skin)} catch {}
   applyGameSkin();
+  refreshSwitchDailyRanking();
   setBrowserMusicTrack();
 }
 function syncGameModeSettings(){
@@ -1108,6 +1186,7 @@ function changeGameMode(mode){
   }
   applyGameSkin();
   applyThemeColors();
+  refreshSwitchDailyRanking();
   if(gameRunning){setBrowserMusicTrack();saveGameState();}
 }
 function closeSkinPassword(){
@@ -1231,6 +1310,10 @@ settingsSound.addEventListener('click',()=>{
   syncSettings();
   if(effectsGain) effectsGain.gain.value = sound ? 1 : 0;
   if(sound) unlockAudio();
+  else {
+    fruitLaunchPlayer.pause();
+    fruitLaunchPlayer.currentTime = 0;
+  }
 });
 volumeSlider.addEventListener('input',()=>{
   musicVolume=Number(volumeSlider.value)/100;
@@ -1366,6 +1449,60 @@ function periodStart(period,now=new Date()){
   if(period==='week') day-=((seoul.getUTCDay()+6)%7);
   else if(period==='month') day=1;
   return Date.UTC(year,month,day)-9*60*60*1000;
+}
+function renderSwitchDailyRanking(){
+  if(!switchDailyList) return;
+  switchDailyList.replaceChildren();
+  const currentScore=Number.isFinite(score)?score:0;
+  const mode=gameMode==='custom'?'custom':'original';
+  const localRows=loadLocalScores()
+    .filter(item=>item.createdAt>=periodStart('day') && (mode==='custom'?item.gameMode==='custom':item.gameMode!=='custom'))
+    .sort((a,b)=>b.score-a.score||a.createdAt-b.createdAt);
+  const available=switchDailyEntriesMode===mode && switchDailyEntries.length ? switchDailyEntries : localRows;
+  const topRows=available.slice(0,3);
+  const appendRow=(rank,points,label,current=false,missing=false)=>{
+    const row=document.createElement('li');
+    const badge=document.createElement('span');badge.textContent=String(rank);
+    const name=document.createElement('strong');name.textContent=label;
+    const value=document.createElement('output');value.textContent=scoreFormat.format(points);
+    row.append(badge,name,value);
+    row.setAttribute('aria-label',current?`현재 점수 ${scoreFormat.format(points)}점`:missing?`${rank}위 기록 없음 0점`:`${rank}위 ${label} ${scoreFormat.format(points)}점`);
+    if(current) row.className='is-current';
+    else name.className='visually-hidden';
+    switchDailyList.append(row);
+  };
+  for(let index=0;index<3;index++){
+    const record=topRows[index];
+    if(record) appendRow(index+1,record.score,record.nickname||'플레이어');
+    else appendRow(index+1,0,'기록 없음',false,true);
+  }
+  const currentRank=available.filter(record=>record.score>currentScore).length+1;
+  appendRow(currentRank,currentScore,'NOW',true);
+}
+function refreshSwitchDailyRanking(){
+  const mode=gameMode==='custom'?'custom':'original';
+  const requestId=++switchDailyRequest;
+  switchDailyEntries=[];
+  switchDailyEntriesMode=mode;
+  renderSwitchDailyRanking();
+  if(gameSkin!=='switch') return;
+  const service=window.fruitPopLeaderboard;
+  if(service?.getScores){
+    Promise.resolve(service.getScores('day',mode)).then(records=>{
+      if(requestId!==switchDailyRequest || mode!==(gameMode==='custom'?'custom':'original')) return;
+      switchDailyEntries=Array.isArray(records)?records.filter(record=>Number.isFinite(record.score)):[];
+      switchDailyEntriesMode=mode;
+      renderSwitchDailyRanking();
+    }).catch(error=>console.warn('스위치 화면 오늘 순위를 불러오지 못했습니다.',error));
+    return;
+  }
+  if(!switchDailyWaitingForFirebase){
+    switchDailyWaitingForFirebase=true;
+    window.addEventListener('fruit-pop-leaderboard-ready',()=>{
+      switchDailyWaitingForFirebase=false;
+      if(gameSkin==='switch') refreshSwitchDailyRanking();
+    },{once:true});
+  }
 }
 function renderRankingRows(records,period,mode,source){
   rankingList.replaceChildren();

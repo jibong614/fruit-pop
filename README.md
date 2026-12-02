@@ -13,7 +13,7 @@
 - Web/fruit-config.js에서 이미지 파일명, 합체 순서, 충돌 반경을 수정합니다.
 - Web/game.js에서 물리와 효과를, Web/styles.css에서 화면을 수정합니다.
 
-앱 버전은 `Web/app-version.js`에서 관리하고 시작 화면 왼쪽 아래에 표시합니다. 현재 버전은 `V1.0.12`이며 새 빌드/배포마다 패치 번호를 하나 올립니다.
+앱 버전은 `Web/app-version.js`에서 관리하고 시작 화면 왼쪽 아래에 표시합니다. 현재 버전은 `V1.0.54`이며 새 빌드/배포마다 패치 번호를 하나 올립니다.
 
 Windows x64 배포 폴더를 다시 만들려면 다음을 실행하세요.
 
@@ -25,7 +25,7 @@ Windows x64 배포 폴더를 다시 만들려면 다음을 실행하세요.
 
 웹에는 PWA 설치 지원이 포함되어 있습니다. HTTPS 호스팅에서 설치할 수 있으며, 설치 가능한 모바일 브라우저에서는 화면 아래쪽에 설치 배너가 표시됩니다. iPhone/iPad Safari에서는 배너의 안내에 따라 공유 메뉴에서 “홈 화면에 추가”를 선택합니다. 설치 후에는 방문한 리소스를 오프라인 캐시에 저장합니다.
 
-모드별 배경음악은 Web/assets/bgm-basic.mp3와 Web/assets/bgm-switch.mp3입니다. 기본 모드는 Pixabay의 “Puzzle Game Loop - Bright Casual Video Game Music”(Cyberwave-Orchestra), 스위치 모드는 사용자가 제공한 원본 배경음을 사용합니다. Pixabay 곡의 상세 라이선스와 출처는 Web/assets/bg-music-license.txt에 기록되어 있습니다. Windows 앱에서는 모드가 바뀌면 해당 음악으로 전환하고 반복 재생합니다. 브라우저에서 자동 재생이 제한되면 첫 조작으로 재생이 시작됩니다. 상단의 배경음 및 효과음 버튼으로 각각 조절할 수 있습니다.
+모드별 배경음악은 Web/assets/bgm-basic.mp3와 Web/assets/bgm-switch.mp3입니다. 기본 모드는 Pixabay의 “Puzzle & Casual Game Music”(SounovaMusic), 스위치 모드는 사용자가 제공한 원본 배경음을 사용합니다. Pixabay 곡의 상세 라이선스와 출처는 Web/assets/bg-music-license.txt에 기록되어 있습니다. Windows 앱에서는 모드가 바뀌면 해당 음악으로 전환하고 반복 재생합니다. 브라우저에서 자동 재생이 제한되면 첫 조작으로 재생이 시작됩니다. 상단의 배경음 및 효과음 버튼으로 각각 조절할 수 있습니다.
 
 설정의 “게임 모드”에서 기본 모드는 고정된 사각형 점수/다음 패널을, 스위치 모드는 흔들리는 투명풍선을 사용합니다. “득점 모드”의 기본 방식은 수박 두 개가 합쳐지지 않고, 무제한 모드에서는 둘이 합쳐져 사라집니다. 선택한 득점 모드는 다시 실행해도 유지됩니다. 배경음과 효과음은 설정에서 조절합니다.
 
