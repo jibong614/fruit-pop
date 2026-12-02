@@ -1,35 +1,78 @@
 'use strict';
 const W = 480, H = 690, LEFT = 15, RIGHT = 465, FLOOR = 677, LINE = 166, TOP = 96;
 const SKIN_KEY = 'fruit-pop-game-skin';
+const GAME_MODE_KEY = 'fruit-pop-game-mode';
 const SCORE_MODE_KEY = 'fruit-pop-score-mode';
+const SHAKE_MODE_KEY = 'fruit-pop-shake-mode';
+const SPECIAL_ITEMS_KEY = 'fruit-pop-special-items';
+const SPECIAL_ITEM_TYPES = ['bomb','quake','fusion','freeze'];
+const SPECIAL_ITEM_RADIUS = 16;
 const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
 const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
 const NICKNAME_KEY = 'fruit-pop-player-nickname';
 const THEME_KEY = 'fruit-pop-basic-theme-v1';
+const THEME_PRESET_KEY = 'fruit-pop-basic-theme-preset-v1';
+const THEME_PRESETS = {
+  apricot:{background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'},
+  peach:{background:'#f9e4d9',box:'#f5d1bd',elements:'#e8aa86'},
+  matcha:{background:'#edf0d8',box:'#dfe6c2',elements:'#b5bd83'},
+  berry:{background:'#f5e4e5',box:'#efd2d4',elements:'#d99aa2'}
+};
 const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
+let gameMode = 'original';
 let gameSkin = 'basic';
+let preferredGameSkin = 'basic';
 let scoringMode = 'basic';
+let configuredScoreMode = 'basic';
+let shakeMode = 'normal';
+let configuredShakeMode = 'normal';
+let specialItemMode = 'none';
+let configuredSpecialItemMode = 'none';
 let themeColors = {...DEFAULT_THEME};
+let configuredThemeColors = {...DEFAULT_THEME};
+let themePreset = 'apricot';
+let configuredThemePreset = 'apricot';
 let playerNickname = '';
 let switchUnlocked = false;
 try {
   const savedSkin = localStorage.getItem(SKIN_KEY);
+  const savedGameMode = localStorage.getItem(GAME_MODE_KEY);
   const savedScoringMode = localStorage.getItem(SCORE_MODE_KEY);
+  const savedShakeMode = localStorage.getItem(SHAKE_MODE_KEY);
+  const savedSpecialItems = localStorage.getItem(SPECIAL_ITEMS_KEY);
+  gameMode = savedGameMode === 'custom' ? 'custom' : 'original';
   switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
-  if(savedScoringMode === 'unlimited') scoringMode = 'unlimited';
+  if(savedScoringMode === 'unlimited') configuredScoreMode = 'unlimited';
+  if(['strong','strongest'].includes(savedShakeMode)) configuredShakeMode=savedShakeMode;
+  if(savedSpecialItems === 'random') configuredSpecialItemMode='random';
   if(savedSkin === 'switch'){
-    gameSkin = 'switch';
+    preferredGameSkin = 'switch';
     localStorage.setItem(SWITCH_UNLOCK_KEY,'yes');
   }
+  gameSkin = gameMode === 'custom' ? preferredGameSkin : 'basic';
+  scoringMode = gameMode === 'custom' ? configuredScoreMode : 'basic';
+  shakeMode = gameMode === 'custom' ? configuredShakeMode : 'normal';
+  specialItemMode = gameMode === 'custom' ? configuredSpecialItemMode : 'none';
 } catch {}
 try {
   const savedTheme = JSON.parse(localStorage.getItem(THEME_KEY));
   if(savedTheme && typeof savedTheme === 'object'){
     for(const key of Object.keys(DEFAULT_THEME)){
-      if(typeof savedTheme[key] === 'string' && /^#[0-9a-f]{6}$/i.test(savedTheme[key])) themeColors[key]=savedTheme[key];
+      if(typeof savedTheme[key] === 'string' && /^#[0-9a-f]{6}$/i.test(savedTheme[key])) configuredThemeColors[key]=savedTheme[key];
     }
+    configuredThemePreset = 'custom';
   }
 } catch {}
+try {
+  const savedPreset = localStorage.getItem(THEME_PRESET_KEY);
+  if(savedPreset === 'custom') configuredThemePreset = 'custom';
+  else if(Object.hasOwn(THEME_PRESETS,savedPreset)){
+    configuredThemePreset = savedPreset;
+    configuredThemeColors = {...THEME_PRESETS[savedPreset]};
+  }
+} catch {}
+themeColors = gameMode === 'custom' ? {...configuredThemeColors} : {...DEFAULT_THEME};
+themePreset = gameMode === 'custom' ? configuredThemePreset : 'apricot';
 // Original Fruit Pop palette from the first build.
 const CLASSIC_PALETTE = [
   ['#ff4160','#a92658'],
@@ -67,6 +110,7 @@ const startButton = document.querySelector('#start-game');
 const resumeButton = document.querySelector('#resume-game');
 const nicknameForm = document.querySelector('#nickname-form');
 const nicknameInput = document.querySelector('#player-nickname');
+const saveNicknameButton = document.querySelector('#save-nickname');
 const nicknameStatus = document.querySelector('#nickname-status');
 let gameRunning = false;
 const nextCanvas = document.querySelector('#next'), nx = nextCanvas.getContext('2d');
@@ -98,7 +142,7 @@ const overView = document.querySelector('#over'), resultView = document.querySel
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
-let bodies, effects, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, ended, shake, bag;
+let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, ended, shake, bag;
 let scoreSubmittedForRun = false;
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
 let musicPlayer = desktopMusic ? null : new Audio('assets/bgm-basic.mp3');
@@ -159,6 +203,10 @@ function takeFruit(){
   }
   return bag.pop();
 }
+function chooseSpecialItem(){
+  if(gameMode!=='custom' || specialItemMode!=='random' || Math.random()>=.1) return null;
+  return SPECIAL_ITEM_TYPES[Math.floor(Math.random()*SPECIAL_ITEM_TYPES.length)];
+}
 function updateHud(){
   scoreView.value = scoreFormat.format(score);
   bestView.textContent = scoreFormat.format(best);
@@ -170,12 +218,12 @@ function updateHud(){
   nextCanvas.setAttribute('aria-label',fruit[next].name);
 }
 function reset(){
-  bodies=[]; effects=[]; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
+  bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
   currentDrop=null; bestChain=0; overflowWarning=false;
   scoreSubmittedForRun=false;
   clearSavedGame();
-  active=takeFruit(); next=takeFruit(); overView.hidden=true; updateHud();
+  active=takeFruit(); next=takeFruit(); activeItem=chooseSpecialItem(); overView.hidden=true; updateHud();
 }
 function clearSavedGame(){
   try {localStorage.removeItem(GAME_SAVE_KEY)} catch {}
@@ -185,9 +233,10 @@ function saveGameState(){
   if(!gameRunning || ended || !Array.isArray(bodies)) return;
   const snapshot={
     version:1, savedAt:Date.now(), score, best, active, next, aim, clock, readyAt,
-    overflow, combo, lastMerge, bestChain, bag,
+    overflow, combo, lastMerge, bestChain, bag, activeItem,
+    fallingItems:fallingItems.map(item=>({type:item.type,x:item.x,y:item.y,vy:item.vy,age:item.age})),
     currentDrop:currentDrop?{merges:currentDrop.merges,lastActivity:currentDrop.lastActivity}:null,
-    bodies:bodies.filter(p=>!p.dead).map(p=>({level:p.level,x:p.x,y:p.y,vx:p.vx,vy:p.vy,angle:p.angle,spin:p.spin,depth:p.depth,born:p.born,ground:p.ground,entered:p.entered,hasCurrentDrop:Boolean(currentDrop && p.drop===currentDrop)}))
+    bodies:bodies.filter(p=>!p.dead).map(p=>({level:p.level,x:p.x,y:p.y,vx:p.vx,vy:p.vy,angle:p.angle,spin:p.spin,depth:p.depth,born:p.born,ground:p.ground,entered:p.entered,frozenUntil:p.frozenUntil||0,hasCurrentDrop:Boolean(currentDrop && p.drop===currentDrop)}))
   };
   try {
     localStorage.setItem(GAME_SAVE_KEY,JSON.stringify(snapshot));
@@ -199,6 +248,8 @@ function readSavedGame(){
     const value=JSON.parse(localStorage.getItem(GAME_SAVE_KEY));
     if(value?.version!==1 || !Array.isArray(value.bodies) || !Number.isInteger(value.active) || !Number.isInteger(value.next) || value.active<0 || value.next<0 || value.active>=fruit.length || value.next>=fruit.length) return null;
     if(!value.bodies.every(p=>Number.isInteger(p.level) && p.level>=0 && p.level<fruit.length && [p.x,p.y,p.vx,p.vy].every(Number.isFinite))) return null;
+    if(value.activeItem!=null && !SPECIAL_ITEM_TYPES.includes(value.activeItem)) return null;
+    if(value.fallingItems!==undefined && (!Array.isArray(value.fallingItems) || !value.fallingItems.every(item=>SPECIAL_ITEM_TYPES.includes(item.type) && [item.x,item.y,item.vy].every(Number.isFinite)))) return null;
     return value;
   } catch { return null; }
 }
@@ -215,11 +266,14 @@ function restoreGameState(value){
   bestChain=Number.isFinite(value.bestChain)?value.bestChain:0;
   bag=Array.isArray(value.bag)?value.bag.filter(n=>Number.isInteger(n)&&n>=0&&n<fruit.length):[];
   currentDrop=value.currentDrop?{merges:Number(value.currentDrop.merges)||0,lastActivity:Number(value.currentDrop.lastActivity)||clock}:null;
+  activeItem=gameMode==='custom'&&specialItemMode==='random'?value.activeItem||null:null;
+  fallingItems=gameMode==='custom'&&specialItemMode==='random'&&Array.isArray(value.fallingItems)?value.fallingItems.map(item=>({type:item.type,x:item.x,y:item.y,vy:item.vy,age:Number.isFinite(item.age)?item.age:0})):[];
   bodies=value.bodies.map(saved=>{
     const p=body(saved.level,saved.x,saved.y,saved.vx,saved.vy,saved.depth||0);
     p.angle=Number.isFinite(saved.angle)?saved.angle:0;
     p.spin=Number.isFinite(saved.spin)?saved.spin:0;
     p.born=Number.isFinite(saved.born)?saved.born:clock;
+    p.frozenUntil=Number.isFinite(saved.frozenUntil)?saved.frozenUntil:0;
     p.ground=Boolean(saved.ground);p.entered=Boolean(saved.entered);
     p.drop=saved.hasCurrentDrop?currentDrop:null;
     return p;
@@ -229,17 +283,24 @@ function restoreGameState(value){
   return true;
 }
 function body(level,x,y,vx=0,vy=0,depth=0){
-  return {level,r:fruit[level].radius,x,y,vx,vy,depth,angle:0,spin:0,born:clock,ground:false,entered:false,drop:null};
+  return {level,r:fruit[level].radius,x,y,vx,vy,depth,angle:0,spin:0,born:clock,ground:false,entered:false,frozenUntil:0,drop:null};
 }
 function drop(){
   if(ended || clock<readyAt) return;
   unlockAudio();
+  if(activeItem){
+    const itemX=clamp(aim,LEFT+SPECIAL_ITEM_RADIUS,RIGHT-SPECIAL_ITEM_RADIUS);
+    fallingItems.push({type:activeItem,x:itemX,y:TOP,vy:50,age:0});
+    currentDrop=null;
+  } else {
   const r=fruit[active].radius;
   const dropped = body(active,clamp(aim,LEFT+r,RIGHT-r),TOP,0,50);
   currentDrop = {merges:0, lastActivity:clock};
   dropped.drop = currentDrop;
   bodies.push(dropped);
+  }
   active=next; next=takeFruit(); readyAt=clock+.34; updateHud();
+  activeItem=chooseSpecialItem();
   saveGameState();
 }
 function unlockAudio(){
@@ -305,6 +366,24 @@ function scoreMerge(sourceLevel, drop){
   const largeFruitBonus = resultLevel===fruit.length-1 ? 100 : resultLevel===fruit.length-2 ? 50 : 0;
   return sourceLevel+1 + Math.min(combo-1,5) + largeFruitBonus + chainBonus;
 }
+function applyMergeShake(x,y,r,streak){
+  if(reduce || gameMode!=='custom' || shakeMode==='normal') return;
+  const stronger=shakeMode==='strongest';
+  const radius=r*(stronger?6.2:4.8);
+  const force=(stronger?310:205)+Math.min(streak,5)*18;
+  shake=Math.min(15,(2+streak)*(stronger?1.9:1.4));
+  for(const p of bodies){
+    if(p.dead) continue;
+    const dx=p.x-x,dy=p.y-y,distance=Math.hypot(dx,dy);
+    if(distance>=radius) continue;
+    const falloff=1-distance/radius;
+    const scale=force*falloff/Math.max(1,p.r*.075);
+    const inverse=distance?1/distance:0;
+    p.vx+=dx*inverse*scale;
+    p.vy+=dy*inverse*scale-force*falloff*.18;
+    p.ground=false;
+  }
+}
 function merge(a,b){
   const nextLevel = a.level+1;
   const doubleWatermelon = nextLevel===fruit.length;
@@ -342,6 +421,7 @@ function merge(a,b){
   }
   updateHud();
   shake=reduce?0:Math.min(7,2+streak);
+  applyMergeShake(x,y,r,streak);
   const particles=Array.from({length:reduce?5:Math.min(38,13+streak*5)},()=>{
     const angle=Math.random()*Math.PI*2, speed=80+Math.random()*155;
     return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed, size:2+Math.random()*4};
@@ -382,10 +462,73 @@ function contact(a,b,checkMerge){
   b.vx+=(impulse*ux-slide*uy)*ib; b.vy+=(impulse*uy+slide*ux)*ib;
   a.spin-=2*slide*ia/a.r; b.spin-=2*slide*ib/b.r;
 }
+function pulseNearbyFruits(x,y,radius,force){
+  for(const p of bodies){
+    if(p.dead) continue;
+    const dx=p.x-x,dy=p.y-y,distance=Math.hypot(dx,dy);
+    if(distance>=radius) continue;
+    const falloff=1-distance/radius;
+    const inverse=distance?1/distance:0;
+    const impulse=force*falloff/Math.max(1,p.r*.07);
+    p.vx+=dx*inverse*impulse;
+    p.vy+=dy*inverse*impulse-force*falloff*.2;
+    p.ground=false;
+  }
+}
+function showSpecialBurst(x,y,color,message,radius=34){
+  const particles=Array.from({length:24},()=>{
+    const angle=Math.random()*Math.PI*2,speed=70+Math.random()*230;
+    return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,size:2+Math.random()*5};
+  });
+  effects.push({x,y,r:radius,streak:1,gain:0,age:0,color,particles,message});
+}
+function detonateSpecialItem(item){
+  const {x,y,type}=item;
+  if(type==='bomb'){
+    let cleared=0;
+    for(const p of bodies) if(Math.hypot(p.x-x,p.y-y)<112){p.dead=true;cleared++;}
+    showSpecialBurst(x,y,'#f08a43',cleared?`폭탄 · ${cleared}개 제거`:'폭탄!',42);
+  } else if(type==='quake'){
+    pulseNearbyFruits(x,y,190,440);
+    shake=reduce?0:15;
+    showSpecialBurst(x,y,'#e7b84b','충격파!',38);
+  } else if(type==='fusion'){
+    const candidates=bodies.filter(p=>!p.dead && p.level<fruit.length-1 && Math.hypot(p.x-x,p.y-y)<150)
+      .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+    if(candidates.length>=2){
+      const [a,b]=candidates;
+      const level=Math.min(fruit.length-1,Math.max(a.level,b.level)+1);
+      const px=(a.x+b.x)/2,py=(a.y+b.y)/2;
+      a.dead=b.dead=true;
+      const created=body(level,clamp(px,LEFT+fruit[level].radius,RIGHT-fruit[level].radius),Math.min(FLOOR-fruit[level].radius,py),0,-75);
+      created.entered=true;bodies.push(created);
+      showSpecialBurst(px,py,'#d28be7','합체!',fruit[level].radius);
+    } else showSpecialBurst(x,y,'#d28be7','주변 과일이 없어요',30);
+  } else if(type==='freeze'){
+    let frozen=0;
+    for(const p of bodies){
+      if(p.dead || Math.hypot(p.x-x,p.y-y)>132) continue;
+      p.frozenUntil=clock+1.6;p.vx=0;p.vy=0;p.spin=0;p.ground=false;frozen++;
+    }
+    showSpecialBurst(x,y,'#7dcfe3',frozen?'얼음 · 잠시 정지':'얼음!',36);
+  }
+}
+function tickSpecialItems(dt){
+  for(const item of fallingItems){
+    item.age+=dt;item.vy+=1080*dt;item.y+=item.vy*dt;
+    if(item.y+SPECIAL_ITEM_RADIUS>=FLOOR){
+      item.y=FLOOR-SPECIAL_ITEM_RADIUS;
+      item.dead=true;
+      detonateSpecialItem(item);
+    }
+  }
+  fallingItems=fallingItems.filter(item=>!item.dead);
+}
 function tick(dt){
   if(ended)return;
   clock+=dt; shake=Math.max(0,shake-23*dt);
   for(const p of bodies){
+    if(p.frozenUntil>clock){p.ground=false;continue;}
     p.ground=false; p.vy+=1080*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.angle+=p.spin*dt;
     if(p.y+p.r>=LINE+8)p.entered=true;
@@ -410,6 +553,8 @@ function tick(dt){
       p.vx*=1-.6*dt; p.spin*=1-.45*dt;
     }
   }
+  tickSpecialItems(dt);
+  bodies=bodies.filter(p=>!p.dead);
   for(const f of effects)f.age+=dt;
   effects=effects.filter(f=>f.age<.72);
   let dangerousDepth = 0;
@@ -435,6 +580,24 @@ function tick(dt){
 }
 function ellipse(c,x,y,rx,ry,color,rotation=0){
   c.beginPath();c.ellipse(x,y,rx,ry,rotation,0,Math.PI*2);c.fillStyle=color;c.fill();
+}
+function paintSpecialItem(c,x,y,r,type){
+  c.save();c.translate(x,y);c.lineWidth=Math.max(1.5,r*.1);c.lineCap='round';c.lineJoin='round';
+  const colors={bomb:['#ed824d','#863f38'],quake:['#f0bd4c','#916021'],fusion:['#cf87dc','#744085'],freeze:['#89d4e2','#3e8297']}[type]||['#ed824d','#863f38'];
+  ellipse(c,0,0,r,r,colors[0]);
+  c.beginPath();c.arc(0,0,r*.78,0,Math.PI*2);c.strokeStyle=colors[1];c.lineWidth=Math.max(1.4,r*.1);c.stroke();
+  if(type==='bomb'){
+    c.beginPath();c.moveTo(r*.25,-r*.7);c.quadraticCurveTo(r*.42,-r*1.08,r*.72,-r*.92);c.strokeStyle='#65402c';c.stroke();
+    ellipse(c,r*.78,-r*.91,r*.13,r*.13,'#ffe58a');
+    ellipse(c,-r*.25,-r*.24,r*.1,r*.1,'#fff4cf');
+  } else if(type==='quake'){
+    c.beginPath();c.moveTo(-r*.35,-r*.22);c.lineTo(-r*.08,r*.03);c.lineTo(-r*.27,r*.03);c.lineTo(r*.28,r*.42);c.strokeStyle='#fff4cf';c.lineWidth=Math.max(2,r*.16);c.stroke();
+  } else if(type==='fusion'){
+    c.beginPath();c.moveTo(0,-r*.48);c.lineTo(0,r*.48);c.moveTo(-r*.48,0);c.lineTo(r*.48,0);c.moveTo(-r*.32,-r*.32);c.lineTo(r*.32,r*.32);c.moveTo(r*.32,-r*.32);c.lineTo(-r*.32,r*.32);c.strokeStyle='#fff4ef';c.lineWidth=Math.max(1.5,r*.11);c.stroke();
+  } else if(type==='freeze'){
+    c.beginPath();c.moveTo(0,-r*.53);c.lineTo(0,r*.53);c.moveTo(-r*.46,-r*.27);c.lineTo(r*.46,r*.27);c.moveTo(r*.46,-r*.27);c.lineTo(-r*.46,r*.27);c.strokeStyle='#f3fcff';c.lineWidth=Math.max(1.5,r*.1);c.stroke();
+  }
+  c.restore();
 }
 function paintWatermelonSmoke(c,fx){
   const lifetime=.48;
@@ -585,7 +748,7 @@ function render(){
   gfx.stroke();
 
   if(!ended){
-    const r = fruit[active].radius;
+    const r = activeItem ? SPECIAL_ITEM_RADIUS : fruit[active].radius;
     const x = clamp(aim, LEFT+r, RIGHT-r);
     gfx.beginPath();
     gfx.moveTo(x, TOP-4);
@@ -601,7 +764,10 @@ function render(){
     cloudContext.translate(shakeX, shakeY);
     paintDropCloud(cloudContext, x, r);
     cloudContext.restore();
-    if(clock>=readyAt) paintFruit(gfx, x, TOP, r, active, 0);
+    if(clock>=readyAt){
+      if(activeItem) paintSpecialItem(gfx,x,TOP,r,activeItem);
+      else paintFruit(gfx, x, TOP, r, active, 0);
+    }
   }
   for(const p of bodies){
     const age=clock-p.born;
@@ -615,6 +781,7 @@ function render(){
     const tilt = trembling ? Math.sin(phase*.91)*.035 : 0;
     paintFruit(gfx,p.x+trembleX,p.y+trembleY,p.r,p.level,p.angle+tilt,scale,false,overflowWarning);
   }
+  for(const item of fallingItems) paintSpecialItem(gfx,item.x,item.y,SPECIAL_ITEM_RADIUS,item.type);
   for(const f of effects){
     if(f.type==='watermelon-smoke'){
       paintWatermelonSmoke(gfx,f);
@@ -635,9 +802,9 @@ function render(){
     gfx.globalAlpha=Math.min(1,(.72-v)*4);
     gfx.textAlign='center';gfx.font=f.streak>1?'900 24px system-ui':'800 17px system-ui';
     gfx.lineWidth=5;gfx.strokeStyle='#302040';gfx.fillStyle='#ffe394';
-    const message=f.streak>1?f.streak+'연쇄!  +'+scoreFormat.format(f.gain):'+'+scoreFormat.format(f.gain);
+    const message=f.message||(f.streak>1?f.streak+'연쇄!  +'+scoreFormat.format(f.gain):'+'+scoreFormat.format(f.gain));
     const tx=clamp(f.x,72,W-72),ty=Math.max(28,f.y-f.r-9-v*40);
-    gfx.strokeText(message,tx,ty);gfx.fillText(message,tx,ty);gfx.restore();
+    if(message){gfx.strokeText(message,tx,ty);gfx.fillText(message,tx,ty);}gfx.restore();
   }
   gfx.restore();
 }
@@ -748,8 +915,14 @@ const volumeSlider = document.querySelector('#music-volume');
 const volumeValue = document.querySelector('#music-volume-value');
 
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
+const gameModeChoices = document.querySelectorAll('input[name="game-mode"]');
+const customGameOptions = document.querySelector('#custom-game-options');
 const scoreModeChoices = document.querySelectorAll('input[name="score-mode"]');
+const shakeModeChoices = document.querySelectorAll('input[name="shake-mode"]');
+const specialItemChoices = document.querySelectorAll('input[name="special-items"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
+const customThemeControls = document.querySelector('#custom-theme-controls');
+const themePresetChoices = document.querySelectorAll('input[name="theme-preset"]');
 const themeInputs = {
   background:document.querySelector('#theme-background'),
   box:document.querySelector('#theme-box'),
@@ -777,12 +950,27 @@ function applyThemeColors(save=false){
   document.body.style.setProperty('--fruitpop-theme-elements-light',blendHex(themeColors.elements,'#fff8e4',.6));
   document.body.style.setProperty('--fruitpop-theme-elements-dark',blendHex(themeColors.elements,'#bb8c48',.32));
   for(const [key,input] of Object.entries(themeInputs)) input.value=themeColors[key];
+  for(const choice of themePresetChoices) choice.checked=choice.value===themePreset;
   basicThemeOptions.hidden=gameSkin==='switch';
-  if(save){try {localStorage.setItem(THEME_KEY,JSON.stringify(themeColors))} catch {}}
+  customThemeControls.hidden=themePreset!=='custom';
+  document.body.dataset.themePreset=themePreset;
+  if(save && gameMode==='custom'){
+    configuredThemeColors={...themeColors};configuredThemePreset=themePreset;
+    try {localStorage.setItem(THEME_KEY,JSON.stringify(themeColors));localStorage.setItem(THEME_PRESET_KEY,themePreset)} catch {}
+  }
   if(gameRunning) render();
+}
+for(const choice of themePresetChoices){
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    themePreset=choice.value;
+    if(themePreset!=='custom') themeColors={...THEME_PRESETS[themePreset]};
+    applyThemeColors(true);
+  });
 }
 for(const [key,input] of Object.entries(themeInputs)){
   input.addEventListener('input',()=>{
+    themePreset='custom';
     themeColors[key]=input.value;
     applyThemeColors(true);
   });
@@ -815,10 +1003,41 @@ function applyGameSkin(){
 }
 function chooseGameSkin(skin){
   if(gameSkin === skin) return;
+  preferredGameSkin=skin;
   gameSkin = skin;
   try {localStorage.setItem(SKIN_KEY,skin)} catch {}
   applyGameSkin();
   setBrowserMusicTrack();
+}
+function syncGameModeSettings(){
+  const custom=gameMode==='custom';
+  customGameOptions.disabled=!custom;
+  document.body.dataset.gameMode=gameMode;
+  for(const choice of gameModeChoices) choice.checked=choice.value===gameMode;
+  scoringMode=custom?configuredScoreMode:'basic';
+  shakeMode=custom?configuredShakeMode:'normal';
+  specialItemMode=custom?configuredSpecialItemMode:'none';
+  for(const choice of scoreModeChoices) choice.checked=choice.value===(custom?configuredScoreMode:'basic');
+  for(const choice of shakeModeChoices) choice.checked=choice.value===(custom?configuredShakeMode:'normal');
+  for(const choice of specialItemChoices) choice.checked=choice.value===(custom?specialItemMode:'none');
+  for(const choice of skinChoices) choice.checked=choice.value===(custom?preferredGameSkin:'basic');
+  themeColors=custom?{...configuredThemeColors}:{...DEFAULT_THEME};
+  themePreset=custom?configuredThemePreset:'apricot';
+  gameSkin=custom?preferredGameSkin:'basic';
+  if(!custom && debugEnabled) debugEnabled=false;
+}
+function changeGameMode(mode){
+  gameMode=mode==='custom'?'custom':'original';
+  try {localStorage.setItem(GAME_MODE_KEY,gameMode)} catch {}
+  syncGameModeSettings();
+  if(gameMode==='original'){
+    activeItem=null;fallingItems=[];
+    closeSkinPassword();debugPasswordForm.hidden=true;
+  }
+  applyGameSkin();
+  applyThemeColors();
+  if(!debugEnabled) syncDebugMode();
+  if(gameRunning){setBrowserMusicTrack();saveGameState();}
 }
 function closeSkinPassword(){
   skinPasswordForm.reset();
@@ -859,6 +1078,7 @@ document.querySelector('#skin-cancel').addEventListener('click',()=>{
 settingsDialog.addEventListener('close',closeSkinPassword);
 applyThemeColors();
 applyGameSkin();
+syncGameModeSettings();
 
 const nicknameMoods=['기쁜','행복한','화난','졸린','신나는','차분한','용감한','상큼한','배고픈','반짝이는','수줍은','씩씩한'];
 const nicknameFruits=['사과','수박','복숭아','포도','딸기','오렌지','배','멜론','파인애플','체리','오이'];
@@ -870,8 +1090,12 @@ function saveNickname(){
   if(!value){nicknameStatus.textContent='닉네임을 입력해 주세요.';return false;}
   playerNickname=value;
   nicknameInput.value=value;
-  nicknameStatus.textContent='닉네임을 저장했어요.';
-  try {localStorage.setItem(NICKNAME_KEY,value)} catch {}
+  try {
+    localStorage.setItem(NICKNAME_KEY,value);
+    nicknameStatus.textContent='닉네임을 저장했어요.';
+  } catch {
+    nicknameStatus.textContent='닉네임은 이번 실행에 적용됐지만 기기에 저장하지 못했어요.';
+  }
   return true;
 }
 try {playerNickname=localStorage.getItem(NICKNAME_KEY)||''} catch {}
@@ -881,20 +1105,39 @@ if(!playerNickname){
 }
 nicknameInput.value=playerNickname;
 nicknameForm.addEventListener('submit',event=>{event.preventDefault();saveNickname();});
+saveNicknameButton.addEventListener('click',saveNickname);
 nicknameInput.addEventListener('input',()=>{
   const value=nicknameInput.value.trim().replace(/\s+/g,' ').slice(0,14);
-  if(!value){nicknameStatus.textContent='닉네임을 입력해 주세요.';return;}
-  playerNickname=value;
-  nicknameStatus.textContent='저장됨';
-  try {localStorage.setItem(NICKNAME_KEY,value)} catch {}
+  nicknameStatus.textContent=!value?'닉네임을 입력해 주세요.':value===playerNickname?'현재 저장된 닉네임이에요.':'바꾼 닉네임을 적용하려면 저장을 눌러주세요.';
 });
 
 for(const choice of scoreModeChoices){
-  choice.checked=choice.value===scoringMode;
+  choice.checked=choice.value===(gameMode==='custom'?configuredScoreMode:'basic');
   choice.addEventListener('change',()=>{
     if(!choice.checked) return;
-    scoringMode=choice.value==='unlimited'?'unlimited':'basic';
-    try {localStorage.setItem(SCORE_MODE_KEY,scoringMode)} catch {}
+    configuredScoreMode=choice.value==='unlimited'?'unlimited':'basic';
+    scoringMode=gameMode==='custom'?configuredScoreMode:'basic';
+    try {localStorage.setItem(SCORE_MODE_KEY,configuredScoreMode)} catch {}
+  });
+}
+for(const choice of gameModeChoices) choice.addEventListener('change',()=>{if(choice.checked)changeGameMode(choice.value)});
+for(const choice of shakeModeChoices){
+  choice.checked=choice.value===(gameMode==='custom'?configuredShakeMode:'normal');
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    configuredShakeMode=choice.value;
+    shakeMode=gameMode==='custom'?configuredShakeMode:'normal';
+    try {localStorage.setItem(SHAKE_MODE_KEY,configuredShakeMode)} catch {}
+  });
+}
+for(const choice of specialItemChoices){
+  choice.checked=choice.value===(gameMode==='custom'?configuredSpecialItemMode:'none');
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    configuredSpecialItemMode=choice.value==='random'?'random':'none';
+    specialItemMode=gameMode==='custom'?configuredSpecialItemMode:'none';
+    if(specialItemMode==='none') activeItem=null;
+    try {localStorage.setItem(SPECIAL_ITEMS_KEY,configuredSpecialItemMode)} catch {}
   });
 }
 
