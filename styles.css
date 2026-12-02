@@ -1572,3 +1572,11 @@ body[data-game-skin="basic"][data-theme-background-style="gradient"] #game-scree
   #game-screen #game { width: 100%; height: 100%; }
   #game-screen #game { aspect-ratio: auto; }
 }
+
+/* On tall phone-shaped portrait screens, keep the board close to the bottom edge. */
+@media (max-width: 760px) and (min-height: 820px) and (max-aspect-ratio: 3 / 5) and (orientation: portrait) and (pointer: coarse) {
+  #game-screen .center-stage {
+    align-self: end;
+    margin-bottom: 8px;
+  }
+}
