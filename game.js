@@ -111,8 +111,12 @@ const cloudContext = cloudCanvas.getContext('2d');
 const CLOUD_WIDTH = 600, CLOUD_HEIGHT = 128;
 const dropCloudSprite = new Image();
 const startMenu = document.querySelector('#start-menu');
+const appVersionLabel = document.querySelector('#app-version');
+if(appVersionLabel && window.FRUIT_POP_VERSION) appVersionLabel.textContent=`V${window.FRUIT_POP_VERSION}`;
 const gameScreen = document.querySelector('#game-screen');
 const startButton = document.querySelector('#start-game');
+const resumePrompt = document.querySelector('#resume-prompt');
+const startNewGameButton = document.querySelector('#start-new-game');
 const resumeButton = document.querySelector('#resume-game');
 const nicknameForm = document.querySelector('#nickname-form');
 const nicknameInput = document.querySelector('#player-nickname');
@@ -488,6 +492,30 @@ function showSpecialBurst(x,y,color,message,radius=34){
   });
   effects.push({x,y,r:radius,streak:1,gain:0,age:0,color,particles,message});
 }
+function paintSpecialItemHint(c,x,y,type){
+  const descriptions={
+    bomb:['폭탄','주변 과일을 없애요'],
+    quake:['충격파','과일에 맞으면 튕겨요'],
+    fusion:['합체 구슬','가까운 과일을 합쳐요'],
+    freeze:['얼음','주변 과일을 멈춰요']
+  }[type];
+  if(!descriptions) return;
+  const width=160,height=46,radius=10;
+  const onRight=x<(LEFT+RIGHT)/2;
+  const left=clamp(onRight?x+24:x-width-24,LEFT+3,RIGHT-width-3);
+  const top=clamp(y-height/2,6,TOP+16);
+  const attachX=onRight?left:left+width;
+  c.save();c.lineWidth=1.5;c.strokeStyle='#c99d61';c.fillStyle='#fff8e8';
+  c.beginPath();
+  if(typeof c.roundRect==='function') c.roundRect(left,top,width,height,radius);
+  else {c.moveTo(left+radius,top);c.lineTo(left+width-radius,top);c.quadraticCurveTo(left+width,top,left+width,top+radius);c.lineTo(left+width,top+height-radius);c.quadraticCurveTo(left+width,top+height,left+width-radius,top+height);c.lineTo(left+radius,top+height);c.quadraticCurveTo(left,top+height,left,top+height-radius);c.lineTo(left,top+radius);c.quadraticCurveTo(left,top,left+radius,top);}
+  c.fill();c.stroke();
+  c.beginPath();c.moveTo(attachX,top+height*.52-5);c.lineTo(onRight?x+18:x-18,y);c.lineTo(attachX,top+height*.52+5);c.closePath();c.fillStyle='#fff8e8';c.fill();c.stroke();
+  c.fillStyle='#68482e';c.textAlign='center';c.textBaseline='middle';
+  c.font='800 14px system-ui, sans-serif';c.fillText(descriptions[0],left+width/2,top+15);
+  c.font='650 12px system-ui, sans-serif';c.fillText(descriptions[1],left+width/2,top+33);
+  c.restore();
+}
 function detonateSpecialItem(item){
   const {x,y,type}=item;
   if(type==='bomb'){
@@ -495,7 +523,7 @@ function detonateSpecialItem(item){
     for(const p of bodies) if(Math.hypot(p.x-x,p.y-y)<112){p.dead=true;cleared++;}
     showSpecialBurst(x,y,'#f08a43',cleared?`폭탄 · ${cleared}개 제거`:'폭탄!',42);
   } else if(type==='quake'){
-    pulseNearbyFruits(x,y,190,440);
+    pulseNearbyFruits(x,y,160,560);
     shake=reduce?0:15;
     showSpecialBurst(x,y,'#e7b84b','충격파!',38);
   } else if(type==='fusion'){
@@ -522,6 +550,11 @@ function detonateSpecialItem(item){
 function tickSpecialItems(dt){
   for(const item of fallingItems){
     item.age+=dt;item.vy+=1080*dt;item.y+=item.vy*dt;
+    if(item.type==='quake' && bodies.some(p=>!p.dead && Math.hypot(p.x-item.x,p.y-item.y)<p.r+SPECIAL_ITEM_RADIUS)){
+      item.dead=true;
+      detonateSpecialItem(item);
+      continue;
+    }
     if(item.y+SPECIAL_ITEM_RADIUS>=FLOOR){
       item.y=FLOOR-SPECIAL_ITEM_RADIUS;
       item.dead=true;
@@ -771,7 +804,7 @@ function render(){
     paintDropCloud(cloudContext, x, r);
     cloudContext.restore();
     if(clock>=readyAt){
-      if(activeItem) paintSpecialItem(gfx,x,TOP,r,activeItem);
+      if(activeItem){paintSpecialItem(gfx,x,TOP,r,activeItem);paintSpecialItemHint(gfx,x,TOP,activeItem);}
       else paintFruit(gfx, x, TOP, r, active, 0);
     }
   }
@@ -886,8 +919,7 @@ fruit.forEach((item,index)=>{
   icon.style.top=(50+36.5*Math.sin(angle))+'%';
   evolution.append(icon);
 });
-startButton.addEventListener('click', ()=>{
-  if(!saveNickname()) return;
+function startFreshGame(){
   reset();
   gameRunning = true;
   startMenu.hidden = true;
@@ -895,13 +927,29 @@ startButton.addEventListener('click', ()=>{
   game.focus();
   unlockAudio();
   saveGameState();
+}
+startButton.addEventListener('click', ()=>{
+  if(!saveNickname()) return;
+  if(readSavedGame()){
+    resumeButton.hidden=false;
+    resumePrompt.showModal();
+    return;
+  }
+  startFreshGame();
+});
+startNewGameButton.addEventListener('click',()=>{
+  clearSavedGame();
+  resumePrompt.close();
+  startFreshGame();
 });
 resumeButton.addEventListener('click',()=>{
   const saved=readSavedGame();
   if(!restoreGameState(saved)){
     clearSavedGame();
+    resumePrompt.close();
     return;
   }
+  resumePrompt.close();
   gameRunning=true;
   startMenu.hidden=true;
   gameScreen.hidden=false;
@@ -909,6 +957,7 @@ resumeButton.addEventListener('click',()=>{
   unlockAudio();
   saveGameState();
 });
+resumePrompt.addEventListener('close',()=>{if(!gameRunning) startButton.focus();});
 if(readSavedGame()) resumeButton.hidden=false;
 else clearSavedGame();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGameState();});
@@ -1301,7 +1350,12 @@ const menuInfoText = document.querySelector('#menu-info-text');
 const rankingDialog = document.querySelector('#ranking-dialog');
 const rankingMessage = document.querySelector('#ranking-message');
 const rankingList = document.querySelector('#ranking-list');
+const rankingDetail = document.querySelector('#ranking-detail');
+const rankingDetailTitle = document.querySelector('#ranking-detail-title');
+const rankingDetailSettings = document.querySelector('#ranking-detail-settings');
 let selectedRankingPeriod='day';
+let selectedRankingMode='original';
+let rankingRequestId=0;
 function loadLocalScores(){
   try {
     const records=JSON.parse(localStorage.getItem('fruit-pop-score-history-v1'));
@@ -1315,39 +1369,64 @@ function periodStart(period,now=new Date()){
   else if(period==='month') day=1;
   return Date.UTC(year,month,day)-9*60*60*1000;
 }
-function renderRankingRows(records,period,source){
+function renderRankingRows(records,period,mode,source){
   rankingList.replaceChildren();
-  const rows=records.filter(item=>item.createdAt>=periodStart(period)).sort((a,b)=>b.score-a.score||a.createdAt-b.createdAt).slice(0,50);
+  const rows=records.filter(item=>item.createdAt>=periodStart(period) && (mode==='custom'?item.gameMode==='custom':item.gameMode!=='custom')).sort((a,b)=>b.score-a.score||a.createdAt-b.createdAt).slice(0,50);
   const labels={day:'오늘',week:'이번 주',month:'이번 달'};
-  if(!rows.length){rankingMessage.textContent=source==='firebase'?'아직 등록된 점수가 없어요.':`${labels[period]} 기기 기록이 없어요.`;return;}
-  rankingMessage.textContent=source==='firebase'?`${labels[period]} 전체 랭킹`:`Firebase 연결 전 · ${labels[period]} 이 기기 기록`;
+  const modeLabel=mode==='custom'?'커스텀':'기본';
+  if(!rows.length){rankingMessage.textContent=source==='firebase'?`${labels[period]} ${modeLabel} 모드 기록이 아직 없어요.`:`${labels[period]} ${modeLabel} 모드 기기 기록이 없어요.`;return;}
+  rankingMessage.textContent=source==='firebase'?`${labels[period]} ${modeLabel} 모드 전체 랭킹`:`Firebase 연결 전 · ${labels[period]} ${modeLabel} 모드 기기 기록`;
   rows.forEach((record,index)=>{
     const row=document.createElement('li');
     const rank=document.createElement('span');rank.textContent=String(index+1);
-    const nickname=document.createElement('strong');nickname.textContent=record.nickname;
+    let nickname;
+    if(mode==='custom'){
+      nickname=document.createElement('button');nickname.type='button';nickname.className='ranking-name-button';nickname.textContent=record.nickname;
+      nickname.addEventListener('click',()=>showRankingSettings(record));
+    } else {nickname=document.createElement('strong');nickname.textContent=record.nickname;}
     const scoreText=document.createElement('output');scoreText.textContent=scoreFormat.format(record.score)+'점';
     row.append(rank,nickname,scoreText);rankingList.append(row);
   });
 }
-async function refreshRankings(period=selectedRankingPeriod){
+function showRankingSettings(record){
+  const settings=record.settings;
+  rankingDetailTitle.textContent=`${record.nickname} · 커스텀 설정`;
+  const skin={basic:'기본 스킨',switch:'스위치 스킨'}[settings?.skin]||'정보 없음';
+  const scoring={basic:'기본 득점',unlimited:'무제한 득점'}[settings?.scoringMode]||'기본 득점';
+  const shake={normal:'기본 흔들림',strong:'크게 흔들림',strongest:'더 크게 흔들림'}[settings?.shakeMode]||'기본 흔들림';
+  const items={none:'아이템 없음',random:'랜덤 아이템'}[settings?.specialItems]||'아이템 정보 없음';
+  rankingDetailSettings.textContent=`${skin} · ${scoring} · ${shake} · ${items}`;
+  rankingDetail.hidden=false;
+  rankingDetail.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+}
+async function refreshRankings(period=selectedRankingPeriod,mode=selectedRankingMode){
   selectedRankingPeriod=period;
+  selectedRankingMode=mode;
+  const requestId=++rankingRequestId;
+  rankingDetail.hidden=true;
   for(const button of document.querySelectorAll('[data-ranking-period]')) button.setAttribute('aria-selected',String(button.dataset.rankingPeriod===period));
+  for(const button of document.querySelectorAll('[data-ranking-mode]')) button.setAttribute('aria-selected',String(button.dataset.rankingMode===mode));
   rankingMessage.textContent='랭킹을 불러오는 중이에요.';
   try {
     if(window.fruitPopLeaderboard?.getScores){
-      const records=await window.fruitPopLeaderboard.getScores(period);
-      renderRankingRows(records,period,'firebase');
+      const records=await window.fruitPopLeaderboard.getScores(period,mode);
+      if(requestId!==rankingRequestId) return;
+      renderRankingRows(records,period,mode,'firebase');
       return;
     }
   } catch(error) { console.warn('공용 랭킹을 불러오지 못했습니다.',error); }
-  renderRankingRows(loadLocalScores(),period,'local');
+  if(requestId===rankingRequestId) renderRankingRows(loadLocalScores(),period,mode,'local');
 }
 function openRankings(){
   if(!rankingDialog.open) rankingDialog.showModal();
   refreshRankings(selectedRankingPeriod);
 }
 function submitScoreRecord(finalScore,nickname){
-  const record={id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,nickname,score:finalScore,createdAt:Date.now(),skin:gameSkin,scoringMode};
+  const record={
+    id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    nickname,score:finalScore,createdAt:Date.now(),gameMode,
+    settings:gameMode==='custom'?{skin:gameSkin,scoringMode,shakeMode,specialItems:specialItemMode}:null
+  };
   const records=loadLocalScores();
   records.push(record);
   try {localStorage.setItem('fruit-pop-score-history-v1',JSON.stringify(records.slice(-500)))} catch {}
@@ -1359,6 +1438,8 @@ function submitScoreRecord(finalScore,nickname){
   else window.addEventListener('fruit-pop-leaderboard-ready',saveToFirebase,{once:true});
 }
 for(const button of document.querySelectorAll('[data-ranking-period]')) button.addEventListener('click',()=>refreshRankings(button.dataset.rankingPeriod));
+for(const button of document.querySelectorAll('[data-ranking-mode]')) button.addEventListener('click',()=>refreshRankings(selectedRankingPeriod,button.dataset.rankingMode));
+document.querySelector('#ranking-detail-close').addEventListener('click',()=>{rankingDetail.hidden=true;});
 rankingDialog.addEventListener('close',()=>{if(gameRunning&&!ended)game.focus({preventScroll:true});});
 function showMenuInfo(title, message){
   menuInfoTitle.textContent = title;
