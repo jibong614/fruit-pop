@@ -31,7 +31,7 @@
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
-  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.3</small>
+  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.4</small>
 </section>
 <dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
   <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>
@@ -74,13 +74,7 @@
   <label class="setting-row"><span>배경음</span><button id="settings-music" type="button" aria-pressed="true">켜짐</button></label>
   <label class="setting-row"><span>효과음</span><button id="settings-sound" type="button" aria-pressed="true">켜짐</button></label>
   <label class="volume-setting" for="music-volume"><span>배경음 볼륨</span><output id="music-volume-value">35%</output><input id="music-volume" type="range" min="0" max="100" value="35"></label>
-  <fieldset class="game-mode-options">
-    <legend>게임 모드</legend>
-    <label><input type="radio" name="game-mode" value="original" checked>오리지널</label>
-    <label><input type="radio" name="game-mode" value="custom">커스텀</label>
-    <p>오리지널은 기본 규칙으로 플레이해요. 커스텀에서는 아래 규칙과 효과를 직접 조절할 수 있어요.</p>
-  </fieldset>
-  <fieldset id="skin-options" class="skin-options" disabled>
+  <fieldset id="skin-options" class="skin-options">
     <legend>게임 스킨</legend>
     <label><input type="radio" name="game-skin" value="basic" checked>기본</label>
     <label><input type="radio" name="game-skin" value="switch">스위치</label>
@@ -94,7 +88,7 @@
       </div>
     </form>
   </fieldset>
-  <fieldset id="basic-theme-options" class="theme-options" disabled>
+  <fieldset id="basic-theme-options" class="theme-options">
     <legend>테마별 컬러</legend>
     <div class="theme-preset-grid" role="radiogroup" aria-label="컬러 테마">
       <label class="theme-preset"><input type="radio" name="theme-preset" value="apricot"><span class="theme-preset-name">살구 크림</span><span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span></label>
@@ -115,6 +109,12 @@
       <label><input type="radio" name="theme-background-style" value="gradient">그라데이션</label>
     </fieldset>
     <p>프리셋을 고르면 배경, 상자, 점수 패널 색이 함께 바뀌어요. 직접 조합하고 싶을 땐 커스텀을 선택하세요.</p>
+  </fieldset>
+  <fieldset class="game-mode-options">
+    <legend>게임 모드</legend>
+    <label><input type="radio" name="game-mode" value="original" checked>오리지널</label>
+    <label><input type="radio" name="game-mode" value="custom">커스텀</label>
+    <p>커스텀 모드는 득점 방식, 합체 흔들림, 특수 아이템 세 가지만 바꿔요. 스킨·테마·디버그는 게임 모드와 별도로 설정할 수 있어요.</p>
   </fieldset>
   <fieldset id="custom-game-options" class="custom-game-options" disabled>
     <legend>커스텀 옵션</legend>
@@ -144,7 +144,7 @@
       </ul>
     </fieldset>
   </fieldset>
-  <fieldset id="debug-options" class="debug-options" disabled>
+  <fieldset id="debug-options" class="debug-options">
     <legend>디버그 모드</legend>
     <p id="debug-help" class="debug-help" hidden>게임 화면에서 숫자 1–8로 체리부터 복숭아까지 선택하고, 9로 멜론을 놓을 수 있어요. 멜론 두 개를 합치면 수박이 나옵니다.</p>
     <p id="debug-status" class="debug-status" role="status" aria-live="polite">꺼짐</p>
