@@ -6,7 +6,7 @@
     </linearGradient>
   </defs>
   <path d="M-52 20 C-78 14 -64 -19 -44 -19 C-42 -42 -10 -52 5 -31 C22 -50 49 -36 50 -17 C76 -17 79 16 56 25 C41 33 23 31 6 28 C-14 34 -36 30 -52 20 Z"
-        fill="url(#cloud-fill)" stroke="#e8aa55" stroke-width="4"/>
+        fill="url(#cloud-fill)" stroke="#f1c851" stroke-width="5.5"/>
   <ellipse cx="23" cy="-27" rx="13" ry="4" transform="rotate(17.2 23 -27)" fill="#fffdf1" opacity=".72"/>
   <g fill="#73523f">
     <ellipse cx="-20" cy="1" rx="3" ry="4"/>
