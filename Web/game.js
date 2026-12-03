@@ -1,10 +1,9 @@
 'use strict';
-const W = 480, H = 690, LEFT = 15, RIGHT = 465, LINE = 166, TOP = 96;
-const BASIC_FLOOR = 677, SWITCH_FLOOR = 658;
-const floorY = () => gameSkin === 'switch' ? SWITCH_FLOOR : BASIC_FLOOR;
+const W = 480, H = 690, LEFT = 7, RIGHT = 473, LINE = 166, TOP = 96;
+const BOX_FLOOR = 677;
+const floorY = () => BOX_FLOOR;
 const SKIN_KEY = 'fruit-pop-game-skin';
 const GAME_MODE_KEY = 'fruit-pop-game-mode';
-const SCORE_MODE_KEY = 'fruit-pop-score-mode';
 const SHAKE_MODE_KEY = 'fruit-pop-shake-mode';
 const SPECIAL_ITEMS_KEY = 'fruit-pop-special-items';
 const SPECIAL_ITEM_TYPES = ['bomb','quake','fusion','freeze'];
@@ -25,8 +24,6 @@ const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
 let gameMode = 'original';
 let gameSkin = 'basic';
 let preferredGameSkin = 'basic';
-let scoringMode = 'basic';
-let configuredScoreMode = 'basic';
 let shakeMode = 'normal';
 let configuredShakeMode = 'normal';
 let specialItemMode = 'none';
@@ -42,13 +39,11 @@ let switchUnlocked = false;
 try {
   const savedSkin = localStorage.getItem(SKIN_KEY);
   const savedGameMode = localStorage.getItem(GAME_MODE_KEY);
-  const savedScoringMode = localStorage.getItem(SCORE_MODE_KEY);
   const savedShakeMode = localStorage.getItem(SHAKE_MODE_KEY);
   const savedSpecialItems = localStorage.getItem(SPECIAL_ITEMS_KEY);
   const savedThemeBackgroundStyle = localStorage.getItem(THEME_BACKGROUND_STYLE_KEY);
   gameMode = savedGameMode === 'custom' ? 'custom' : 'original';
   switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
-  if(savedScoringMode === 'unlimited') configuredScoreMode = 'unlimited';
   if(['strong','strongest'].includes(savedShakeMode)) configuredShakeMode=savedShakeMode;
   if(savedSpecialItems === 'random') configuredSpecialItemMode='random';
   if(['solid','pattern','gradient'].includes(savedThemeBackgroundStyle)) configuredThemeBackgroundStyle=savedThemeBackgroundStyle;
@@ -57,7 +52,6 @@ try {
     localStorage.setItem(SWITCH_UNLOCK_KEY,'yes');
   }
   gameSkin = preferredGameSkin;
-  scoringMode = gameMode === 'custom' ? configuredScoreMode : 'basic';
   shakeMode = gameMode === 'custom' ? configuredShakeMode : 'normal';
   specialItemMode = gameMode === 'custom' ? configuredSpecialItemMode : 'none';
 } catch {}
@@ -463,21 +457,20 @@ function walls(p){
   if(p.x>RIGHT-p.r){p.x=RIGHT-p.r;if(p.vx>0)p.vx*=-.24;}
   if(p.y>floorY()-p.r){
     p.y=floorY()-p.r;
-    if(p.vy>0)p.vy=p.vy>95?-p.vy*.24:0;
+    if(p.vy>0)p.vy=p.vy>95?-p.vy*.15:0;
     p.ground=true;
   }
 }
 function contact(a,b,checkMerge){
-  const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
+  const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r-Math.min(2,.045*Math.min(a.r,b.r)),d2=dx*dx+dy*dy;
   if(d2>sum*sum) return;
-  const watermelonPair = a.level===fruit.length-1;
   const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
   if(frozenA && frozenB) return;
-  if(checkMerge && !frozenA && !frozenB && a.level===b.level && !(watermelonPair && scoringMode==='basic')){
+  if(checkMerge && !frozenA && !frozenB && a.level===b.level){
     merge(a,b); return;
   }
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
-  const ia=frozenA?0:1/(a.r*a.r),ib=frozenB?0:1/(b.r*b.r),inv=1/(ia+ib);
+  const ia=frozenA?0:1/Math.pow(a.r,1.7),ib=frozenB?0:1/Math.pow(b.r,1.7),inv=1/(ia+ib);
   if(!inv) return;
   const penetration=(sum-d)*.83*inv;
   a.x-=ux*penetration*ia; a.y-=uy*penetration*ia;
@@ -488,7 +481,7 @@ function contact(a,b,checkMerge){
     const drop = activeDropFor(a,b);
     if(drop) a.drop=b.drop=drop;
   }
-  const impulse=-(normal*(normal < -100?1.24:1))*inv;
+  const impulse=-(normal*(normal < -100?1.15:1))*inv;
   const slide=clamp(-(vx*-uy+vy*ux-a.spin*a.r-b.spin*b.r)*inv/3,-impulse*.3,impulse*.3);
   a.vx-=(impulse*ux-slide*uy)*ia; a.vy-=(impulse*uy+slide*ux)*ia;
   b.vx+=(impulse*ux-slide*uy)*ib; b.vy+=(impulse*uy+slide*ux)*ib;
@@ -619,7 +612,7 @@ function tick(dt){
   clock+=dt; shake=Math.max(0,shake-23*dt);
   for(const p of bodies){
     if(p.frozenUntil>clock){p.ground=false;continue;}
-    p.ground=false; p.vy+=1080*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
+    p.ground=false; p.vy+=1280*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.angle+=p.spin*dt;
     if(p.y+p.r>=LINE+8)p.entered=true;
     if(clock-p.born>.86)p.depth=0;
@@ -640,7 +633,7 @@ function tick(dt){
     if(p.ground){
       const slip=p.vx-p.spin*p.r;
       p.vx-=slip*.09; p.spin+=slip*.18/p.r;
-      p.vx*=1-.6*dt; p.spin*=1-.45*dt;
+      p.vx*=1-.42*dt; p.spin*=1-.45*dt;
     }
   }
   tickSpecialItems(dt);
@@ -737,7 +730,7 @@ function paintWatermelonSmoke(c,fx){
 function paintClassicFruit(c,x,y,r,level,angle,scale=1,worried=false){
   const [light,dark] = CLASSIC_PALETTE[level];
   c.save();c.translate(x,y);c.scale(r*scale,r*scale);c.rotate(angle);
-  ellipse(c,0,.06,1,.97,dark);
+  ellipse(c,0,0,1,1,dark);
   const g=c.createRadialGradient(-.36,-.42,.05,.12,.14,1.06);
   g.addColorStop(0,light);g.addColorStop(.67,light);g.addColorStop(1,dark);
   ellipse(c,0,-.02,.94,.92,g);
@@ -1055,7 +1048,6 @@ const volumeValue = document.querySelector('#music-volume-value');
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
 const gameModeChoices = document.querySelectorAll('input[name="game-mode"]');
 const customGameOptions = document.querySelector('#custom-game-options');
-const scoreModeChoices = document.querySelectorAll('input[name="score-mode"]');
 const shakeModeChoices = document.querySelectorAll('input[name="shake-mode"]');
 const specialItemChoices = document.querySelectorAll('input[name="special-items"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
@@ -1164,10 +1156,8 @@ function syncGameModeSettings(){
   customGameOptions.disabled=!custom;
   document.body.dataset.gameMode=gameMode;
   for(const choice of gameModeChoices) choice.checked=choice.value===gameMode;
-  scoringMode=custom?configuredScoreMode:'basic';
   shakeMode=custom?configuredShakeMode:'normal';
   specialItemMode=custom?configuredSpecialItemMode:'none';
-  for(const choice of scoreModeChoices) choice.checked=choice.value===(custom?configuredScoreMode:'basic');
   for(const choice of shakeModeChoices) choice.checked=choice.value===(custom?configuredShakeMode:'normal');
   for(const choice of specialItemChoices) choice.checked=choice.value===(custom?specialItemMode:'none');
   for(const choice of skinChoices) choice.checked=choice.value===preferredGameSkin;
@@ -1261,15 +1251,6 @@ nicknameInput.addEventListener('input',()=>{
   nicknameStatus.textContent=!value?'닉네임을 입력해 주세요.':value===playerNickname?'현재 저장된 닉네임이에요.':'바꾼 닉네임을 적용하려면 저장을 눌러주세요.';
 });
 
-for(const choice of scoreModeChoices){
-  choice.checked=choice.value===(gameMode==='custom'?configuredScoreMode:'basic');
-  choice.addEventListener('change',()=>{
-    if(!choice.checked) return;
-    configuredScoreMode=choice.value==='unlimited'?'unlimited':'basic';
-    scoringMode=gameMode==='custom'?configuredScoreMode:'basic';
-    try {localStorage.setItem(SCORE_MODE_KEY,configuredScoreMode)} catch {}
-  });
-}
 for(const choice of gameModeChoices) choice.addEventListener('change',()=>{if(choice.checked)changeGameMode(choice.value)});
 for(const choice of shakeModeChoices){
   choice.checked=choice.value===(gameMode==='custom'?configuredShakeMode:'normal');
@@ -1527,10 +1508,9 @@ function showRankingSettings(record){
   const settings=record.settings;
   rankingDetailTitle.textContent=`${record.nickname} · 커스텀 설정`;
   const skin={basic:'기본 스킨',switch:'스위치 스킨'}[settings?.skin]||'정보 없음';
-  const scoring={basic:'기본 득점',unlimited:'무제한 득점'}[settings?.scoringMode]||'기본 득점';
   const shake={normal:'기본 흔들림',strong:'크게 흔들림',strongest:'더 크게 흔들림'}[settings?.shakeMode]||'기본 흔들림';
   const items={none:'아이템 없음',random:'랜덤 아이템'}[settings?.specialItems]||'아이템 정보 없음';
-  rankingDetailSettings.textContent=`${skin} · ${scoring} · ${shake} · ${items}`;
+  rankingDetailSettings.textContent=`${skin} · ${shake} · ${items}`;
   rankingDetail.hidden=false;
   rankingDetail.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
 }
@@ -1560,7 +1540,7 @@ function submitScoreRecord(finalScore,nickname){
   const record={
     id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,
     nickname,score:finalScore,createdAt:Date.now(),gameMode,
-    settings:gameMode==='custom'?{skin:gameSkin,scoringMode,shakeMode,specialItems:specialItemMode}:null
+    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,specialItems:specialItemMode}:null
   };
   const records=loadLocalScores();
   records.push(record);
@@ -1584,7 +1564,7 @@ function showMenuInfo(title, message){
 document.querySelector('#show-rankings').addEventListener('click',openRankings);
 document.querySelector('#show-help').addEventListener('click', ()=>{
   menuInfoTitle.textContent='게임 방법';
-  menuInfoText.innerHTML='<p class="help-intro">떨어뜨린 과일이 같은 종류끼리 닿으면 한 단계 큰 과일로 합쳐져요. 같은 과일을 모아 수박을 만들어 보세요.</p><div class="help-fruits" aria-label="작은 과일부터 큰 과일까지 성장 순서"></div><p class="help-rule">과일을 놓을 위치를 정해 클릭하거나 터치하세요. 박스 위로 과일이 넘치면 게임이 끝나요.</p><details class="help-scoring"><summary>점수 계산</summary><ul><li>합체하는 과일의 단계가 기본 점수예요. 체리 2개는 1점, 사과 2개는 6점이에요.</li><li>빠르게 연속 합체하면 1점부터 최대 5점까지 추가돼요.</li><li>한 번의 낙하로 합체가 이어지면 2단에서 15점, 4단에서 40점의 연쇄 보너스를 받아요.</li><li>멜론을 만들면 50점, 수박을 만들면 100점이 추가돼요. 무제한 모드에서는 수박 두 개가 합쳐질 때도 점수를 얻어요.</li></ul></details>';
+  menuInfoText.innerHTML='<p class="help-intro">떨어뜨린 과일이 같은 종류끼리 닿으면 한 단계 큰 과일로 합쳐져요. 같은 과일을 모아 수박을 만들어 보세요.</p><div class="help-fruits" aria-label="작은 과일부터 큰 과일까지 성장 순서"></div><p class="help-rule">과일을 놓을 위치를 정해 클릭하거나 터치하세요. 박스 위로 과일이 넘치면 게임이 끝나요.</p><details class="help-scoring"><summary>점수 계산</summary><ul><li>합체하는 과일의 단계가 기본 점수예요. 체리 2개는 1점, 사과 2개는 6점이에요.</li><li>빠르게 연속 합체하면 1점부터 최대 5점까지 추가돼요.</li><li>한 번의 낙하로 합체가 이어지면 2단에서 15점, 4단에서 40점의 연쇄 보너스를 받아요.</li><li>멜론을 만들면 50점, 수박을 만들면 100점이 추가돼요. 수박 두 개가 만나면 둘 다 사라지고 점수를 얻어요.</li></ul></details>';
   const fruitRow=menuInfoText.querySelector('.help-fruits');
   fruit.forEach(({name},index)=>{
     const item=document.createElement('span');

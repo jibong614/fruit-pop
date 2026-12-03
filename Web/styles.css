@@ -2009,3 +2009,4 @@ body[data-game-skin="basic"][data-theme-background-style="gradient"] #game-scree
   }
   #game-screen #game { aspect-ratio: auto; }
 }
+@media all { #game-screen .board canvas#game { display: block; width: 100%; height: auto; aspect-ratio: 480 / 690; } }
