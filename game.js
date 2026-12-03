@@ -1,6 +1,7 @@
 'use strict';
-const W = 480, H = 690, LEFT = 7, RIGHT = 473, LINE = 166, TOP = 96;
-const BOX_FLOOR = 677;
+const W = 480, H = 690, LEFT = 16.5, RIGHT = 463.5, LINE = 162, TOP = 96;
+const FRAME = 13;
+const BOX_FLOOR = 671;
 const floorY = () => BOX_FLOOR;
 const SKIN_KEY = 'fruit-pop-game-skin';
 const GAME_MODE_KEY = 'fruit-pop-game-mode';
@@ -827,7 +828,7 @@ function render(){
   const shakeY = Math.cos(clock*88)*shake*.55;
   if(shake)gfx.translate(shakeX,shakeY);
 
-  const rimTop = LINE - 60;
+  const rimTop = LINE - 47;
   const boxColor=gameSkin==='switch'?'#ead8ad':themeColors.box;
   const frameColor=gameSkin==='switch'?'#f2d779':themeColors.elements;
   const floor = floorY();
@@ -835,18 +836,20 @@ function render(){
   glass.addColorStop(0,hexRgba(blendHex(boxColor,'#fff7df',.45),.82));
   glass.addColorStop(1,hexRgba(blendHex(boxColor,'#fffdf0',.25),.9));
   gfx.beginPath();
-  gfx.roundRect(LEFT,LINE,RIGHT-LEFT,floor-LINE,12);
+  const wallLeft = LEFT - FRAME / 2;
+  const wallRight = RIGHT + FRAME / 2;
+  gfx.roundRect(wallLeft,LINE,wallRight-wallLeft,floor+FRAME/2-LINE,12);
   gfx.fillStyle=glass;
   gfx.fill();
-  gfx.lineWidth=7;
+  gfx.lineWidth=FRAME;
   gfx.strokeStyle=frameColor;
   gfx.stroke();
 
   gfx.beginPath();
-  gfx.moveTo(LEFT, LINE+5);
+  gfx.moveTo(wallLeft, LINE);
   gfx.lineTo(LEFT+35, rimTop);
   gfx.lineTo(RIGHT-35, rimTop);
-  gfx.lineTo(RIGHT, LINE+5);
+  gfx.lineTo(wallRight, LINE);
   gfx.closePath();
   const lid = gfx.createLinearGradient(0,rimTop,0,LINE+5);
   lid.addColorStop(0,hexRgba(blendHex(boxColor,'#fff3c7',.58),.86));

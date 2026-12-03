@@ -8,8 +8,8 @@ const FRUIT_CONFIG = [
   {"name":"감","file":"Persimmon.svg","radius":43,"bodyWidth":0.983,"bodyCenterY":0.548,"color":"#ff784a"},
   {"name":"사과","file":"Apple.svg","radius":55,"bodyWidth":0.987,"bodyCenterY":0.526,"color":"#f04f6a"},
   {"name":"배","file":"Asian Pear.svg","radius":64,"bodyWidth":0.988,"bodyCenterY":0.533,"color":"#f2d585"},
-  {"name":"복숭아","file":"Peach.svg","radius":80,"bodyWidth":1,"bodyCenterY":0.5,"color":"#ff9ab3"},
+  {"name":"복숭아","file":"Peach.svg","radius":80.5,"bodyWidth":1,"bodyCenterY":0.5,"color":"#ff9ab3"},
   {"name":"파인애플","file":"Pineapple.svg","radius":88.5,"bodyWidth":0.992,"bodyCenterY":0.566,"color":"#ffd65b"},
   {"name":"멜론","file":"Melon.svg","radius":110,"bodyWidth":1,"bodyCenterY":0.51,"color":"#a8dc77"},
-  {"name":"수박","file":"Watermelon.svg","radius":129.5,"bodyWidth":1,"bodyCenterY":0.5,"color":"#51c297"}
+  {"name":"수박","file":"Watermelon.svg","radius":130.5,"bodyWidth":1,"bodyCenterY":0.5,"color":"#51c297"}
 ];
