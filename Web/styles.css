@@ -776,30 +776,6 @@ body[data-game-skin="switch"] .start-menu {
 .skin-choice img { grid-column: 1 / -1; grid-row: 2; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid #d7bd8f; border-radius: 7px; background: #f6e8bd; }
 .skin-choice-title { grid-column: 2; grid-row: 1; color: #503721; font-size: .9rem; font-weight: 800; }
 .skin-choice-description { grid-column: 1 / -1; color: #765a3d; font-size: .7rem; line-height: 1.25; }
-.score-mode-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 14px 0 0;
-  border: 1px solid #d9bd8e;
-  border-radius: 12px;
-  padding: 8px 12px 10px;
-}
-.score-mode-options legend { font-weight: 750; }
-.score-mode-options label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-}
-.score-mode-options input { accent-color: #674569; }
-.score-mode-help {
-  flex-basis: 100%;
-  margin: 0;
-  color: #745945;
-  font-size: .9rem;
-  line-height: 1.45;
-}
 #settings-dialog #skin-password-form {
   display: grid;
   grid-column: 1 / -1;
@@ -1283,7 +1259,6 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 .game-mode-options p, .shake-options p, .special-item-options p { grid-column: 1 / -1; margin: 3px 0 0; color: #745945; font-size: .8rem; line-height: 1.45; }
 .custom-game-options { display: grid; gap: 9px; margin: 10px 0 0; }
 .custom-game-options:disabled { opacity: .52; }
-.custom-game-options .score-mode-options { margin: 0; }
 #skin-options { margin: 10px 0 0; }
 #basic-theme-options { margin: 10px 0 0; }
 #settings-dialog .debug-options { margin: 10px 0 0; }
