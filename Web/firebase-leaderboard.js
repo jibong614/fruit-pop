@@ -28,6 +28,9 @@ function koreaPeriodKeys(now = Date.now()) {
 
 const leaderboard = {
   ready,
+  getCurrentWeekKey() {
+    return koreaPeriodKeys().weekKey;
+  },
   async submitScore(record) {
     const user = await ready;
     const score = Math.max(0, Math.min(999999999, Math.floor(Number(record.score) || 0)));
@@ -61,7 +64,7 @@ const leaderboard = {
     return snapshot.docs
       .map(doc => {
         const data = doc.data();
-        return {id: doc.id, nickname: data.nickname, score: data.score, createdAt: data.createdAtMs, gameMode: mode, settings: data.settings || null};
+        return {id: doc.id, uid: data.uid || doc.id, nickname: data.nickname, score: data.score, createdAt: data.createdAtMs, gameMode: mode, settings: data.settings || null};
       })
       .filter(record => typeof record.nickname === 'string' && Number.isFinite(record.score));
   }
