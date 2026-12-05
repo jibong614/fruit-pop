@@ -47,6 +47,14 @@
     <button id="resume-game" type="button">이어서 하기</button>
   </div>
 </dialog>
+<dialog id="game-menu-confirm" class="resume-prompt" aria-labelledby="game-menu-confirm-title" aria-describedby="game-menu-confirm-message">
+  <h2 id="game-menu-confirm-title">새 게임을 시작할까요?</h2>
+  <p id="game-menu-confirm-message">현재 게임 진행을 끝내고 새 게임을 시작합니다.</p>
+  <div class="resume-prompt-actions">
+    <button id="game-menu-confirm-cancel" type="button">계속 플레이</button>
+    <button id="game-menu-confirm-action" type="button">새 게임</button>
+  </div>
+</dialog>
 <dialog id="menu-info" aria-labelledby="menu-info-title">
   <h2 id="menu-info-title"></h2>
   <div id="menu-info-text" class="dialog-content"></div>
@@ -141,16 +149,22 @@
     <legend>게임 모드</legend>
     <label><input type="radio" name="game-mode" value="original" checked>오리지널</label>
     <label><input type="radio" name="game-mode" value="custom">커스텀</label>
-    <p>커스텀 모드에서는 합체 흔들림과 특수 아이템을 조절할 수 있어요. 수박 두 개가 만나면 사라져요.</p>
+    <p>커스텀 모드에서는 합체 파장, 자석 모드, 특수 아이템을 조절할 수 있어요. 수박 두 개가 만나면 사라져요.</p>
   </fieldset>
   <fieldset id="custom-game-options" class="custom-game-options" disabled>
     <legend>커스텀 옵션</legend>
     <fieldset class="shake-options">
-      <legend>터질 때 흔들림</legend>
+      <legend>터질 때 파장</legend>
       <label><input type="radio" name="shake-mode" value="normal" checked>기본</label>
       <label><input type="radio" name="shake-mode" value="strong">크게</label>
       <label><input type="radio" name="shake-mode" value="strongest">더 크게</label>
-      <p>합체할 때 주변 과일을 더 강하게 밀어내요. 흔들림이 클수록 연쇄 합체가 이어질 가능성이 높아져요.</p>
+      <p>합체할 때 파장이 주변 과일을 밀어내요. 크게/더 크게는 밀어내는 힘과 범위만 키워요. 화면 흔들림은 기본 강도로 유지돼요.</p>
+    </fieldset>
+    <fieldset class="magnet-options">
+      <legend>자석 모드</legend>
+      <label><input type="radio" name="magnet-mode" value="off" checked>꺼짐 (기본)</label>
+      <label><input type="radio" name="magnet-mode" value="on">켜짐</label>
+      <p>같은 크기의 과일끼리 끌어당기고, 닿으면 통통 튕겨 주변 과일을 밀어요. 잠시 뒤 다시 닿으면 합쳐져요.</p>
     </fieldset>
     <fieldset class="special-item-options">
       <legend>특수 아이템</legend>
