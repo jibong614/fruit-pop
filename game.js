@@ -6,11 +6,13 @@ const floorY = () => BOX_FLOOR;
 const SKIN_KEY = 'fruit-pop-game-skin';
 const GAME_MODE_KEY = 'fruit-pop-game-mode';
 const SHAKE_MODE_KEY = 'fruit-pop-shake-mode';
+const MAGNET_MODE_KEY = 'fruit-pop-magnet-mode';
 const SPECIAL_ITEMS_KEY = 'fruit-pop-special-items';
 const SPECIAL_ITEM_TYPES = ['bomb','quake','fusion','freeze'];
 const SPECIAL_ITEM_RADIUS = 16;
 const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
 const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
+const PROGRESS_CONFIRM_DROP_THRESHOLD = 10;
 const NICKNAME_KEY = 'fruit-pop-player-nickname';
 const WEEKLY_CHAMPION_NOTICE_KEY = 'fruit-pop-weekly-champion-notices-v1';
 const THEME_KEY = 'fruit-pop-basic-theme-v1';
@@ -28,6 +30,8 @@ let gameSkin = 'basic';
 let preferredGameSkin = 'basic';
 let shakeMode = 'normal';
 let configuredShakeMode = 'normal';
+let magnetMode = 'off';
+let configuredMagnetMode = 'off';
 let specialItemMode = 'none';
 let configuredSpecialItemMode = 'none';
 let themeColors = {...DEFAULT_THEME};
@@ -42,11 +46,13 @@ try {
   const savedSkin = localStorage.getItem(SKIN_KEY);
   const savedGameMode = localStorage.getItem(GAME_MODE_KEY);
   const savedShakeMode = localStorage.getItem(SHAKE_MODE_KEY);
+  const savedMagnetMode = localStorage.getItem(MAGNET_MODE_KEY);
   const savedSpecialItems = localStorage.getItem(SPECIAL_ITEMS_KEY);
   const savedThemeBackgroundStyle = localStorage.getItem(THEME_BACKGROUND_STYLE_KEY);
   gameMode = savedGameMode === 'custom' ? 'custom' : 'original';
   switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
   if(['strong','strongest'].includes(savedShakeMode)) configuredShakeMode=savedShakeMode;
+  if(savedMagnetMode === 'on') configuredMagnetMode='on';
   if(savedSpecialItems === 'random') configuredSpecialItemMode='random';
   if(['solid','pattern','gradient'].includes(savedThemeBackgroundStyle)) configuredThemeBackgroundStyle=savedThemeBackgroundStyle;
   if(savedSkin === 'switch'){
@@ -55,6 +61,7 @@ try {
   }
   gameSkin = preferredGameSkin;
   shakeMode = gameMode === 'custom' ? configuredShakeMode : 'normal';
+  magnetMode = gameMode === 'custom' ? configuredMagnetMode : 'off';
   specialItemMode = gameMode === 'custom' ? configuredSpecialItemMode : 'none';
 } catch {}
 try {
@@ -116,6 +123,12 @@ const startButton = document.querySelector('#start-game');
 const resumePrompt = document.querySelector('#resume-prompt');
 const startNewGameButton = document.querySelector('#start-new-game');
 const resumeButton = document.querySelector('#resume-game');
+const gameMenuConfirm = document.querySelector('#game-menu-confirm');
+const gameMenuConfirmTitle = document.querySelector('#game-menu-confirm-title');
+const gameMenuConfirmMessage = document.querySelector('#game-menu-confirm-message');
+const gameMenuConfirmAction = document.querySelector('#game-menu-confirm-action');
+const gameMenuConfirmCancel = document.querySelector('#game-menu-confirm-cancel');
+let pendingGameMenuAction = null;
 const nicknameForm = document.querySelector('#nickname-form');
 const nicknameInput = document.querySelector('#player-nickname');
 const saveNicknameButton = document.querySelector('#save-nickname');
@@ -155,6 +168,8 @@ const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, overflowCritical, ended, shake, bag;
 const OVERFLOW_GAMEOVER_DELAY = 3;
+const MAGNET_BOUNCE_DELAY = .24;
+let magnetBouncePairs = new WeakMap();
 let scoreSubmittedForRun = false;
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
 let musicPlayer = desktopMusic ? null : new Audio('assets/bgm-basic.mp3');
@@ -391,18 +406,52 @@ function scoreMerge(sourceLevel, drop){
   const largeFruitBonus = resultLevel===fruit.length-1 ? 100 : resultLevel===fruit.length-2 ? 50 : 0;
   return sourceLevel+1 + Math.min(combo-1,5) + largeFruitBonus + chainBonus;
 }
+function applyFruitMagnets(dt){
+  if(gameMode!=='custom' || magnetMode!=='on') return;
+  for(let i=0;i<bodies.length;i++){
+    const a=bodies[i];
+    if(a.dead || a.frozenUntil>clock) continue;
+    for(let j=i+1;j<bodies.length;j++){
+      const b=bodies[j];
+      if(b.dead || b.level!==a.level || b.frozenUntil>clock) continue;
+      const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
+      if(magnetBounceUntil(a,b) && distance>(a.r+b.r)*1.12) clearMagnetBounce(a,b);
+      const range=(a.r+b.r)*2.8;
+      if(distance<1 || distance>=range) continue;
+      const falloff=1-distance/range;
+      const acceleration=900*falloff*falloff/Math.sqrt(Math.max(.55,a.r/30));
+      const impulse=acceleration*dt/distance;
+      a.vx+=dx*impulse;a.vy+=dy*impulse;
+      b.vx-=dx*impulse;b.vy-=dy*impulse;
+    }
+  }
+}
+function magnetBounceUntil(a,b){
+  return magnetBouncePairs.get(a)?.get(b)||0;
+}
+function startMagnetBounce(a,b){
+  const until=clock+MAGNET_BOUNCE_DELAY;
+  let aPairs=magnetBouncePairs.get(a);
+  if(!aPairs){aPairs=new WeakMap();magnetBouncePairs.set(a,aPairs);}
+  let bPairs=magnetBouncePairs.get(b);
+  if(!bPairs){bPairs=new WeakMap();magnetBouncePairs.set(b,bPairs);}
+  aPairs.set(b,until);bPairs.set(a,until);
+}
+function clearMagnetBounce(a,b){
+  magnetBouncePairs.get(a)?.delete(b);
+  magnetBouncePairs.get(b)?.delete(a);
+}
 function applyMergeShake(x,y,r,streak){
   if(reduce || gameMode!=='custom' || shakeMode==='normal') return;
   const stronger=shakeMode==='strongest';
-  const radius=r*(stronger?6.2:4.8);
-  const force=(stronger?310:205)+Math.min(streak,5)*18;
-  shake=Math.min(15,(2+streak)*(stronger?1.9:1.4));
+  const radius=r*(stronger?7.4:5.8);
+  const force=(stronger?500:330)+Math.min(streak,5)*22;
   for(const p of bodies){
     if(p.dead) continue;
     const dx=p.x-x,dy=p.y-y,distance=Math.hypot(dx,dy);
     if(distance>=radius) continue;
     const falloff=1-distance/radius;
-    const scale=force*falloff/Math.max(1,p.r*.075);
+    const scale=force*falloff/Math.max(1,p.r*.065);
     const inverse=distance?1/distance:0;
     p.vx+=dx*inverse*scale;
     p.vy+=dy*inverse*scale-force*falloff*.18;
@@ -468,8 +517,21 @@ function contact(a,b,checkMerge){
   if(d2>sum*sum) return;
   const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
   if(frozenA && frozenB) return;
+  const magnetPair=gameMode==='custom' && magnetMode==='on' && !frozenA && !frozenB && a.level===b.level;
+  let magnetBouncing=magnetPair && magnetBounceUntil(a,b)>clock;
   if(checkMerge && !frozenA && !frozenB && a.level===b.level){
-    merge(a,b); return;
+    if(!magnetPair){merge(a,b);return;}
+    const bounceUntil=magnetBounceUntil(a,b);
+    if(bounceUntil && bounceUntil<=clock){
+      clearMagnetBounce(a,b);
+      merge(a,b);
+      return;
+    }
+    if(!bounceUntil){
+      startMagnetBounce(a,b);
+      magnetBouncing=true;
+      a.vy-=72;b.vy-=72;
+    }
   }
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
   const ia=frozenA?0:1/Math.pow(a.r,1.7),ib=frozenB?0:1/Math.pow(b.r,1.7),inv=1/(ia+ib);
@@ -483,7 +545,8 @@ function contact(a,b,checkMerge){
     const drop = activeDropFor(a,b);
     if(drop) a.drop=b.drop=drop;
   }
-  const impulse=-(normal*(normal < -100?1.15:1))*inv;
+  const restitution=magnetBouncing?1.58:normal < -100?1.15:1;
+  const impulse=-(normal*restitution)*inv;
   const slide=clamp(-(vx*-uy+vy*ux-a.spin*a.r-b.spin*b.r)*inv/3,-impulse*.3,impulse*.3);
   a.vx-=(impulse*ux-slide*uy)*ia; a.vy-=(impulse*uy+slide*ux)*ia;
   b.vx+=(impulse*ux-slide*uy)*ib; b.vy+=(impulse*uy+slide*ux)*ib;
@@ -612,6 +675,7 @@ function tickSpecialItems(dt){
 function tick(dt){
   if(ended)return;
   clock+=dt; shake=Math.max(0,shake-23*dt);
+  applyFruitMagnets(dt);
   for(const p of bodies){
     if(p.frozenUntil>clock){p.ground=false;continue;}
     p.ground=false; p.vy+=1280*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
@@ -651,12 +715,11 @@ function tick(dt){
     const depth = LINE - (p.y-p.r);
     if(depth<=0) continue;
     overflowWarning = true;
-    // Orange begins when the fruit's top crosses the line. Red requires its
-    // top to pass at least 20px (or 90% of its radius) above the line.
+    // A single fruit crossing the line is orange; one reaching this depth is critical.
     const criticalThreshold = Math.max(20,p.r*.9);
     if(depth>=criticalThreshold){
-      dangerous = true;
       overflowCritical = true;
+      dangerous = true;
     }
   }
   overflow = dangerous
@@ -1014,7 +1077,7 @@ function startFreshGame(){
 startButton.addEventListener('click', ()=>{
   if(!saveNickname()) return;
   const saved=readSavedGame();
-  if(saved && Number.isInteger(saved.dropCount) && saved.dropCount>10){
+  if(saved && Number.isInteger(saved.dropCount) && saved.dropCount>PROGRESS_CONFIRM_DROP_THRESHOLD){
     resumeButton.hidden=false;
     resumePrompt.showModal();
     return;
@@ -1059,6 +1122,7 @@ const skinChoices = document.querySelectorAll('input[name="game-skin"]');
 const gameModeChoices = document.querySelectorAll('input[name="game-mode"]');
 const customGameOptions = document.querySelector('#custom-game-options');
 const shakeModeChoices = document.querySelectorAll('input[name="shake-mode"]');
+const magnetModeChoices = document.querySelectorAll('input[name="magnet-mode"]');
 const specialItemChoices = document.querySelectorAll('input[name="special-items"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
 const customThemeControls = document.querySelector('#custom-theme-controls');
@@ -1167,8 +1231,10 @@ function syncGameModeSettings(){
   document.body.dataset.gameMode=gameMode;
   for(const choice of gameModeChoices) choice.checked=choice.value===gameMode;
   shakeMode=custom?configuredShakeMode:'normal';
+  magnetMode=custom?configuredMagnetMode:'off';
   specialItemMode=custom?configuredSpecialItemMode:'none';
   for(const choice of shakeModeChoices) choice.checked=choice.value===(custom?configuredShakeMode:'normal');
+  for(const choice of magnetModeChoices) choice.checked=choice.value===(custom?configuredMagnetMode:'off');
   for(const choice of specialItemChoices) choice.checked=choice.value===(custom?specialItemMode:'none');
   for(const choice of skinChoices) choice.checked=choice.value===preferredGameSkin;
   themeColors={...configuredThemeColors};
@@ -1269,6 +1335,15 @@ for(const choice of shakeModeChoices){
     configuredShakeMode=choice.value;
     shakeMode=gameMode==='custom'?configuredShakeMode:'normal';
     try {localStorage.setItem(SHAKE_MODE_KEY,configuredShakeMode)} catch {}
+  });
+}
+for(const choice of magnetModeChoices){
+  choice.checked=choice.value===(gameMode==='custom'?configuredMagnetMode:'off');
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    configuredMagnetMode=choice.value==='on'?'on':'off';
+    magnetMode=gameMode==='custom'?configuredMagnetMode:'off';
+    try {localStorage.setItem(MAGNET_MODE_KEY,configuredMagnetMode)} catch {}
   });
 }
 for(const choice of specialItemChoices){
@@ -1393,10 +1468,7 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
   if(event.key === 'Escape' && !gameMenu.hidden){closeGameMenu();gameMenuToggle.focus();}
 });
-gameMenu.addEventListener('click',event=>{
-  const action=event.target.closest('[data-game-action]')?.dataset.gameAction;
-  if(!action) return;
-  closeGameMenu();
+function performGameMenuAction(action){
   if(action === 'new'){
     reset();
     unlockAudio();
@@ -1415,6 +1487,34 @@ gameMenu.addEventListener('click',event=>{
   } else if(action === 'settings'){
     settingsDialog.showModal();
   }
+}
+gameMenu.addEventListener('click',event=>{
+  const action=event.target.closest('[data-game-action]')?.dataset.gameAction;
+  if(!action) return;
+  closeGameMenu();
+  if((action==='new' || action==='home') && !ended && dropCount>PROGRESS_CONFIRM_DROP_THRESHOLD){
+    pendingGameMenuAction=action;
+    const goingHome=action==='home';
+    gameMenuConfirmTitle.textContent=goingHome?'메인 화면으로 이동할까요?':'새 게임을 시작할까요?';
+    gameMenuConfirmMessage.textContent=goingHome
+      ?'현재 게임을 종료하고 메인 화면으로 이동합니다.'
+      :'현재 게임 진행을 끝내고 새 게임을 시작합니다.';
+    gameMenuConfirmAction.textContent=goingHome?'메인 화면 이동':'새 게임';
+    gameMenuConfirm.showModal();
+    return;
+  }
+  performGameMenuAction(action);
+});
+gameMenuConfirmAction.addEventListener('click',()=>{
+  const action=pendingGameMenuAction;
+  pendingGameMenuAction=null;
+  gameMenuConfirm.close();
+  if(action) performGameMenuAction(action);
+});
+gameMenuConfirmCancel.addEventListener('click',()=>gameMenuConfirm.close());
+gameMenuConfirm.addEventListener('close',()=>{
+  pendingGameMenuAction=null;
+  if(gameRunning && !ended) game.focus({preventScroll:true});
 });
 
 const menuInfo = document.querySelector('#menu-info');
@@ -1599,9 +1699,10 @@ function showRankingSettings(record){
   const settings=record.settings;
   rankingDetailTitle.textContent=`${record.nickname} · 커스텀 설정`;
   const skin={basic:'기본 스킨',switch:'스위치 스킨'}[settings?.skin]||'정보 없음';
-  const shake={normal:'기본 흔들림',strong:'크게 흔들림',strongest:'더 크게 흔들림'}[settings?.shakeMode]||'기본 흔들림';
+  const shake={normal:'기본 파장',strong:'큰 파장',strongest:'더 큰 파장'}[settings?.shakeMode]||'기본 파장';
+  const magnet=settings?.magnetMode==='on'?'자석 켬':'자석 끔';
   const items={none:'아이템 없음',random:'랜덤 아이템'}[settings?.specialItems]||'아이템 정보 없음';
-  rankingDetailSettings.textContent=`${skin} · ${shake} · ${items}`;
+  rankingDetailSettings.textContent=`${skin} · ${shake} · ${magnet} · ${items}`;
   rankingDetail.hidden=false;
   rankingDetail.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
 }
@@ -1631,7 +1732,7 @@ function submitScoreRecord(finalScore,nickname){
   const record={
     id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,
     nickname,score:finalScore,createdAt:Date.now(),gameMode,
-    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,specialItems:specialItemMode}:null
+    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,specialItems:specialItemMode}:null
   };
   const records=loadLocalScores();
   records.push(record);
