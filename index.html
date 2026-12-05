@@ -52,6 +52,17 @@
   <div id="menu-info-text" class="dialog-content"></div>
   <form class="dialog-footer" method="dialog"><button type="submit">닫기</button></form>
 </dialog>
+<dialog id="weekly-winner-dialog" aria-labelledby="weekly-winner-title">
+  <section class="weekly-winner-card">
+    <header class="weekly-winner-header"><h2 id="weekly-winner-title">이번 주의 주인공!</h2></header>
+    <div class="weekly-winner-award" aria-hidden="true"><span>♛</span><i>✦</i></div>
+    <p id="weekly-winner-mode" class="weekly-winner-mode">이번 주 기본 모드 1위</p>
+    <p id="weekly-winner-name" class="weekly-winner-name"></p>
+    <p class="weekly-winner-message">축하합니다! 이번 주 최고 기록이에요 🎉</p>
+    <div class="weekly-winner-score"><span>주간 최고 점수</span><strong id="weekly-winner-points"></strong></div>
+    <form method="dialog"><button type="submit">확인</button></form>
+  </section>
+</dialog>
 <dialog id="ranking-dialog" aria-labelledby="ranking-title">
   <h2 id="ranking-title">랭킹 보기</h2>
   <div class="dialog-content">

@@ -12,6 +12,7 @@ const SPECIAL_ITEM_RADIUS = 16;
 const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
 const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
 const NICKNAME_KEY = 'fruit-pop-player-nickname';
+const WEEKLY_CHAMPION_NOTICE_KEY = 'fruit-pop-weekly-champion-notices-v1';
 const THEME_KEY = 'fruit-pop-basic-theme-v1';
 const THEME_PRESET_KEY = 'fruit-pop-basic-theme-preset-v1';
 const THEME_BACKGROUND_STYLE_KEY = 'fruit-pop-basic-theme-background-style-v1';
@@ -1407,6 +1408,7 @@ gameMenu.addEventListener('click',event=>{
     gameScreen.hidden=true;
     startMenu.hidden=false;
     resumeButton.hidden=!readSavedGame();
+    checkWeeklyChampionNotice();
     startButton.focus();
   } else if(action === 'ranking'){
     openRankings();
@@ -1419,6 +1421,15 @@ const menuInfo = document.querySelector('#menu-info');
 const menuInfoTitle = document.querySelector('#menu-info-title');
 const menuInfoText = document.querySelector('#menu-info-text');
 const rankingDialog = document.querySelector('#ranking-dialog');
+const weeklyWinnerDialog = document.querySelector('#weekly-winner-dialog');
+const weeklyWinnerCard = weeklyWinnerDialog.querySelector('.weekly-winner-card');
+const weeklyWinnerMode = document.querySelector('#weekly-winner-mode');
+const weeklyWinnerName = document.querySelector('#weekly-winner-name');
+const weeklyWinnerPoints = document.querySelector('#weekly-winner-points');
+let pendingWeeklyChampionNotice = null;
+let weeklyChampionCheckPromise = null;
+let weeklyChampionCheckAgain = false;
+let waitingForWeeklyLeaderboard = false;
 const rankingMessage = document.querySelector('#ranking-message');
 const rankingList = document.querySelector('#ranking-list');
 const rankingDetail = document.querySelector('#ranking-detail');
@@ -1439,6 +1450,77 @@ function periodStart(period,now=new Date()){
   if(period==='week') day-=((seoul.getUTCDay()+6)%7);
   else if(period==='month') day=1;
   return Date.UTC(year,month,day)-9*60*60*1000;
+}
+function checkWeeklyChampionNotice(){
+  if(startMenu.hidden || gameRunning || weeklyWinnerDialog.open) return;
+  const service=window.fruitPopLeaderboard;
+  if(!service?.getScores){
+    if(!waitingForWeeklyLeaderboard){
+      waitingForWeeklyLeaderboard=true;
+      window.addEventListener('fruit-pop-leaderboard-ready',()=>{
+        waitingForWeeklyLeaderboard=false;
+        checkWeeklyChampionNotice();
+      },{once:true});
+    }
+    return;
+  }
+  if(weeklyChampionCheckPromise){
+    weeklyChampionCheckAgain=true;
+    return;
+  }
+  weeklyChampionCheckPromise=(async()=>{
+    try {
+      const mode=gameMode==='custom'?'custom':'original';
+      const records=await service.getScores('week',mode);
+      if(startMenu.hidden || gameRunning || weeklyWinnerDialog.open) return;
+      if(Array.from(document.querySelectorAll('dialog')).some(dialog=>dialog!==weeklyWinnerDialog && dialog.open)) return;
+      const winner=(Array.isArray(records)?records:[])
+        .filter(record=>Number.isFinite(record.score) && typeof record.nickname==='string')
+        .sort((a,b)=>b.score-a.score || (Number(a.createdAt)||0)-(Number(b.createdAt)||0) || String(a.uid||a.id).localeCompare(String(b.uid||b.id)))[0];
+      if(!winner) return;
+      const championId=String(winner.uid||winner.id||'');
+      if(!championId) return;
+      const weekKey=typeof service.getCurrentWeekKey==='function'?service.getCurrentWeekKey():new Date(periodStart('week')+9*60*60*1000).toISOString().slice(0,10);
+      const periodModeKey=`${weekKey}:${mode}`;
+      let shown={};
+      try { shown=JSON.parse(localStorage.getItem(WEEKLY_CHAMPION_NOTICE_KEY))||{}; } catch {}
+      if(shown[periodModeKey]===championId) return;
+      weeklyWinnerMode.textContent=`이번 주 ${mode==='custom'?'커스텀':'기본'} 모드 1위`;
+      weeklyWinnerName.textContent=winner.nickname.endsWith('님')?winner.nickname:`${winner.nickname}님!`;
+      weeklyWinnerPoints.textContent=`${scoreFormat.format(winner.score)}점`;
+      pendingWeeklyChampionNotice={periodModeKey,championId};
+      weeklyWinnerDialog.showModal();
+    } catch(error){
+      console.warn('주간 1위 안내를 불러오지 못했습니다.',error);
+    }
+  })().finally(()=>{
+    weeklyChampionCheckPromise=null;
+    if(weeklyChampionCheckAgain){
+      weeklyChampionCheckAgain=false;
+      Promise.resolve().then(checkWeeklyChampionNotice);
+    }
+  });
+}
+weeklyWinnerDialog.addEventListener('click',event=>{
+  if(!weeklyWinnerCard.contains(event.target)) weeklyWinnerDialog.close();
+});
+weeklyWinnerDialog.addEventListener('close',()=>{
+  if(pendingWeeklyChampionNotice){
+    try {
+      let shown=JSON.parse(localStorage.getItem(WEEKLY_CHAMPION_NOTICE_KEY))||{};
+      shown[pendingWeeklyChampionNotice.periodModeKey]=pendingWeeklyChampionNotice.championId;
+      const keys=Object.keys(shown).sort();
+      if(keys.length>16) for(const key of keys.slice(0,keys.length-16)) delete shown[key];
+      localStorage.setItem(WEEKLY_CHAMPION_NOTICE_KEY,JSON.stringify(shown));
+    } catch {}
+    pendingWeeklyChampionNotice=null;
+  }
+  if(!gameRunning && !startMenu.hidden) startButton.focus({preventScroll:true});
+});
+for(const dialog of document.querySelectorAll('dialog:not(#weekly-winner-dialog)')){
+  dialog.addEventListener('close',()=>{
+    if(!gameRunning && !startMenu.hidden) checkWeeklyChampionNotice();
+  });
 }
 function renderSwitchDailyRanking(){
   if(!switchDailyList) return;
@@ -1595,6 +1677,7 @@ document.querySelector('#show-help').addEventListener('click', ()=>{
 
 applyMusicVolume();
 startMusic();
+checkWeeklyChampionNotice();
 let previous=performance.now(),remaining=0,lastSavedClock=0;
 function frame(now){
   if(!gameRunning){
