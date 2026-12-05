@@ -152,7 +152,7 @@ const overView = document.querySelector('#over'), resultView = document.querySel
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
-let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, ended, shake, bag;
+let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, overflowCritical, ended, shake, bag;
 const OVERFLOW_GAMEOVER_DELAY = 3;
 let scoreSubmittedForRun = false;
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
@@ -236,7 +236,7 @@ function reset(){
   bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
   dropCount=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
-  currentDrop=null; bestChain=0; overflowWarning=false;
+  currentDrop=null; bestChain=0; overflowWarning=false; overflowCritical=false;
   scoreSubmittedForRun=false;
   clearSavedGame();
   active=takeFruit(); next=takeFruit(); activeItem=chooseSpecialItem(); overView.hidden=true; updateHud();
@@ -295,7 +295,7 @@ function restoreGameState(value){
     p.drop=saved.hasCurrentDrop?currentDrop:null;
     return p;
   });
-  effects=[];shake=0;pointer=null;ended=false;scoreSubmittedForRun=false;overflowWarning=false;
+  effects=[];shake=0;pointer=null;ended=false;scoreSubmittedForRun=false;overflowWarning=false;overflowCritical=false;
   overView.hidden=true;updateHud();
   return true;
 }
@@ -641,20 +641,26 @@ function tick(dt){
   bodies=bodies.filter(p=>!p.dead);
   for(const f of effects)f.age+=dt;
   effects=effects.filter(f=>f.age<.72);
-  let dangerousDepth = 0;
+  let dangerous = false;
   overflowWarning = false;
+  overflowCritical = false;
   for(const p of bodies){
     // A newly dropped fruit passes this line on its way into the box.
     if(!p.entered || clock-p.born<.32 || p.vy>80) continue;
     const depth = LINE - (p.y-p.r);
     if(depth<=0) continue;
     overflowWarning = true;
-    const threshold = Math.min(14,p.r*.6);
-    if(depth>=threshold) dangerousDepth=Math.max(dangerousDepth,depth/threshold);
+    // Orange begins when the fruit's top crosses the line. Red requires its
+    // top to pass at least 20px (or 90% of its radius) above the line.
+    const criticalThreshold = Math.max(20,p.r*.9);
+    if(depth>=criticalThreshold){
+      dangerous = true;
+      overflowCritical = true;
+    }
   }
-  overflow = dangerousDepth
+  overflow = dangerous
     ? Math.min(OVERFLOW_GAMEOVER_DELAY,overflow+dt)
-    : Math.max(0,overflow-2*dt);
+    : 0;
   if(overflow>=OVERFLOW_GAMEOVER_DELAY){
     ended=true; resultView.textContent=scoreFormat.format(score)+'점';
     overView.hidden=false; document.querySelector('#again').focus();
@@ -857,7 +863,7 @@ function render(){
   gfx.fillStyle=lid;
   gfx.fill();
   gfx.lineJoin='round';
-  gfx.strokeStyle=overflowWarning ? (overflow>OVERFLOW_GAMEOVER_DELAY/2?'#cc4f4e':'#e8874f') : frameColor;
+  gfx.strokeStyle=overflowCritical?'#cc4f4e':overflowWarning?'#e8874f':frameColor;
   gfx.stroke();
 
   if(!ended){
