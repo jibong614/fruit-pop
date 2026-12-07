@@ -513,11 +513,17 @@ function walls(p){
   }
 }
 function contact(a,b,checkMerge){
-  const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r-Math.min(2,.045*Math.min(a.r,b.r)),d2=dx*dx+dy*dy;
-  if(d2>sum*sum) return;
+  const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
   const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
+  const magnetEnabled=gameMode==='custom' && magnetMode==='on';
+  // The sprites have a little transparent padding, so allow same-size basic fruit
+  // to merge as soon as their visible edges meet instead of requiring collider overlap.
+  if(checkMerge && !frozenA && !frozenB && a.level===b.level && !magnetEnabled && d2<=(sum+1.5)*(sum+1.5)){
+    merge(a,b);return;
+  }
+  if(d2>sum*sum) return;
   if(frozenA && frozenB) return;
-  const magnetPair=gameMode==='custom' && magnetMode==='on' && !frozenA && !frozenB && a.level===b.level;
+  const magnetPair=magnetEnabled && !frozenA && !frozenB && a.level===b.level;
   let magnetBouncing=magnetPair && magnetBounceUntil(a,b)>clock;
   if(checkMerge && !frozenA && !frozenB && a.level===b.level){
     if(!magnetPair){merge(a,b);return;}
@@ -706,7 +712,7 @@ function tick(dt){
   bodies=bodies.filter(p=>!p.dead);
   for(const f of effects)f.age+=dt;
   effects=effects.filter(f=>f.age<.72);
-  let dangerous = false;
+  let criticalOverflowFruitCount = 0;
   overflowWarning = false;
   overflowCritical = false;
   for(const p of bodies){
@@ -715,14 +721,14 @@ function tick(dt){
     const depth = LINE - (p.y-p.r);
     if(depth<=0) continue;
     overflowWarning = true;
-    // A single fruit crossing the line is orange; one reaching this depth is critical.
-    const criticalThreshold = Math.max(20,p.r*.9);
+    // Count a fruit as critically outside only when at least 70% of its body height is beyond the line.
+    const criticalThreshold = p.r*1.4;
     if(depth>=criticalThreshold){
-      overflowCritical = true;
-      dangerous = true;
+      criticalOverflowFruitCount++;
     }
   }
-  overflow = dangerous
+  overflowCritical = criticalOverflowFruitCount>=2;
+  overflow = overflowCritical
     ? Math.min(OVERFLOW_GAMEOVER_DELAY,overflow+dt)
     : 0;
   if(overflow>=OVERFLOW_GAMEOVER_DELAY){
