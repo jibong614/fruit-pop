@@ -168,8 +168,10 @@ const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, overflowCritical, ended, shake, bag;
 const OVERFLOW_GAMEOVER_DELAY = 3;
+const OVERFLOW_CRITICAL_RELEASE_DELAY = .35;
 const MAGNET_BOUNCE_DELAY = .24;
 let magnetBouncePairs = new WeakMap();
+let overflowCriticalRelease = 0;
 let scoreSubmittedForRun = false;
 const desktopMusic = window.fruitPopDesktopMusic ? window.chrome.webview : null;
 let musicPlayer = desktopMusic ? null : new Audio('assets/bgm-basic.mp3');
@@ -252,7 +254,7 @@ function reset(){
   bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
   dropCount=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
-  currentDrop=null; bestChain=0; overflowWarning=false; overflowCritical=false;
+  currentDrop=null; bestChain=0; overflowWarning=false; overflowCritical=false; overflowCriticalRelease=0;
   scoreSubmittedForRun=false;
   clearSavedGame();
   active=takeFruit(); next=takeFruit(); activeItem=chooseSpecialItem(); overView.hidden=true; updateHud();
@@ -311,7 +313,7 @@ function restoreGameState(value){
     p.drop=saved.hasCurrentDrop?currentDrop:null;
     return p;
   });
-  effects=[];shake=0;pointer=null;ended=false;scoreSubmittedForRun=false;overflowWarning=false;overflowCritical=false;
+  effects=[];shake=0;pointer=null;ended=false;scoreSubmittedForRun=false;overflowWarning=false;overflowCritical=false;overflowCriticalRelease=0;
   overView.hidden=true;updateHud();
   return true;
 }
@@ -713,21 +715,37 @@ function tick(dt){
   for(const f of effects)f.age+=dt;
   effects=effects.filter(f=>f.age<.72);
   let criticalOverflowFruitCount = 0;
+  let releaseOverflowFruitCount = 0;
   overflowWarning = false;
-  overflowCritical = false;
   for(const p of bodies){
     // A newly dropped fruit passes this line on its way into the box.
     if(!p.entered || clock-p.born<.32 || p.vy>80) continue;
     const depth = LINE - (p.y-p.r);
     if(depth<=0) continue;
     overflowWarning = true;
-    // Count a fruit as critically outside only when at least 70% of its body height is beyond the line.
+    // Enter red at 70% outside; use a lower release threshold to prevent flicker near the boundary.
     const criticalThreshold = p.r*1.4;
     if(depth>=criticalThreshold){
       criticalOverflowFruitCount++;
     }
+    if(depth>=p.r*1.2){
+      releaseOverflowFruitCount++;
+    }
   }
-  overflowCritical = criticalOverflowFruitCount>=2;
+  if(criticalOverflowFruitCount>=2){
+    overflowCritical=true;
+    overflowCriticalRelease=0;
+  }else if(overflowCritical){
+    if(releaseOverflowFruitCount>=2){
+      overflowCriticalRelease=0;
+    }else{
+      overflowCriticalRelease+=dt;
+      if(overflowCriticalRelease>=OVERFLOW_CRITICAL_RELEASE_DELAY){
+        overflowCritical=false;
+        overflowCriticalRelease=0;
+      }
+    }
+  }
   overflow = overflowCritical
     ? Math.min(OVERFLOW_GAMEOVER_DELAY,overflow+dt)
     : 0;
