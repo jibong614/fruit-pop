@@ -718,8 +718,9 @@ function tick(dt){
   let releaseOverflowFruitCount = 0;
   overflowWarning = false;
   for(const p of bodies){
-    // A newly dropped fruit passes this line on its way into the box.
-    if(!p.entered || clock-p.born<.32 || p.vy>80) continue;
+    // Ignore only the brief entry grace period. Once a fruit has entered,
+    // its velocity must not hide a genuine overflow while it is still moving.
+    if(!p.entered || clock-p.born<.32) continue;
     const depth = LINE - (p.y-p.r);
     if(depth<=0) continue;
     overflowWarning = true;
@@ -1088,15 +1089,19 @@ fruit.forEach((item,index)=>{
   icon.style.top=(50+36.5*Math.sin(angle))+'%';
   evolution.append(icon);
 });
-function startFreshGame(){
+function startFreshGame({closeResumePrompt=false}={}){
   reset();
   gameRunning = true;
   startMenu.hidden = true;
   gameScreen.hidden = false;
+  if(closeResumePrompt && resumePrompt.open) resumePrompt.close();
   refreshSwitchDailyRanking();
-  game.focus();
+  render();
   unlockAudio();
   saveGameState();
+  requestAnimationFrame(()=>{
+    if(gameRunning && !ended && !gameScreen.hidden) game.focus({preventScroll:true});
+  });
 }
 startButton.addEventListener('click', ()=>{
   if(!saveNickname()) return;
@@ -1110,9 +1115,7 @@ startButton.addEventListener('click', ()=>{
   startFreshGame();
 });
 startNewGameButton.addEventListener('click',()=>{
-  clearSavedGame();
-  resumePrompt.close();
-  startFreshGame();
+  startFreshGame({closeResumePrompt:true});
 });
 resumeButton.addEventListener('click',()=>{
   const saved=readSavedGame();
