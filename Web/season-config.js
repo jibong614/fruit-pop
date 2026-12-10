@@ -6,7 +6,7 @@ window.FRUIT_POP_SEASONS = [
     id: 'strong-magnet-2026',
     seasonNumber: 1,
     icon: 'assets/seasons/magnet.png',
-    title: '강력한 자석',
+    title: '자석 모드',
     startsAt: '2026-12-10T00:00:00+09:00',
     effects: { magnet: true },
     description: [
