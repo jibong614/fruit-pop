@@ -16,6 +16,14 @@
 </head>
 <body>
 <section id="start-menu" class="start-menu" aria-labelledby="menu-title">
+  <div id="season-notice" class="season-notice" hidden>
+    <button id="season-notice-button" class="season-notice-button" type="button" aria-expanded="false" aria-controls="season-notice-tooltip">
+      <img class="season-icon" alt="" hidden>
+      <span class="season-notice-heading">시즌 1 효과</span>
+      <span class="season-notice-title">강력한 자석</span>
+    </button>
+    <div id="season-notice-tooltip" class="season-notice-tooltip" role="tooltip" hidden></div>
+  </div>
   <div class="start-menu-tools">
     <div class="install-tool">
       <button id="install-game" class="settings-trigger install-trigger" type="button" aria-label="홈화면 추가하기" title="홈화면 추가하기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10 5h4M11 18.5h2M12 8v6m-2.5-2.5L12 14l2.5-2.5"/></svg></button>
@@ -162,8 +170,11 @@
     </fieldset>
     <fieldset class="magnet-options">
       <legend>자석 모드</legend>
-      <label><input type="radio" name="magnet-mode" value="off" checked>꺼짐 (기본)</label>
-      <label><input type="radio" name="magnet-mode" value="on">켜짐</label>
+      <div class="magnet-choice-options">
+        <label><input type="radio" name="magnet-mode" value="off" checked>꺼짐 (기본)</label>
+        <label><input type="radio" name="magnet-mode" value="on">켜짐</label>
+        <div id="season-magnet-lock" class="season-magnet-lock" role="status" hidden>현재 시즌 적용 중입니다</div>
+      </div>
       <p>같은 크기의 과일끼리 끌어당기고, 닿으면 통통 튕겨 주변 과일을 밀어요. 잠시 뒤 다시 닿으면 합쳐져요.</p>
     </fieldset>
     <fieldset class="special-item-options">
@@ -268,6 +279,7 @@
 <footer></footer>
 </main>
 <script src="fruit-config.js"></script>
+<script src="season-config.js"></script>
 <script src="app-version.js"></script>
 <script src="game.js"></script>
 <script type="module" src="firebase-leaderboard.js"></script>
