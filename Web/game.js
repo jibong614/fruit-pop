@@ -421,7 +421,6 @@ function applyFruitMagnets(dt){
       const b=bodies[j];
       if(b.dead || b.level!==a.level || b.frozenUntil>clock) continue;
       const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
-      if(magnetBounceUntil(a,b) && distance>(a.r+b.r)*1.12) clearMagnetBounce(a,b);
       const range=(a.r+b.r)*2.8;
       if(distance<1 || distance>=range) continue;
       const falloff=1-distance/range;
@@ -540,6 +539,8 @@ function contact(a,b,checkMerge){
       return;
     }
     if(!bounceUntil){
+      // Keep this one-bounce latch after separation so a later re-contact
+      // merges instead of restarting the bounce delay forever.
       startMagnetBounce(a,b);
       magnetBouncing=true;
       a.vy-=72;b.vy-=72;
@@ -722,9 +723,9 @@ function tick(dt){
   let releaseOverflowFruitCount = 0;
   let overflowWarningContact = false;
   for(const p of bodies){
-    // Ignore only the brief entry grace period. Once a fruit has entered,
-    // its velocity must not hide a genuine overflow while it is still moving.
-    if(!p.entered || clock-p.born<.32) continue;
+    // The physical entry flag is set only after the fruit crosses well inside
+    // the rim. Fruits resting on the upper lip must still count as overflow.
+    if(clock-p.born<.32) continue;
     const depth = LINE - (p.y-p.r);
     if(depth<=0) continue;
     overflowWarningContact = true;
