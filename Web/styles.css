@@ -1371,14 +1371,14 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 }
 .game-context-menu button:hover { background: #f3dfb4; }
 #settings-dialog { max-height: min(90dvh, 780px); overscroll-behavior: contain; }
-.game-mode-options, .shake-options, .magnet-options, .special-item-options, .custom-game-options {
+.game-mode-options, .shake-options, .magnet-options, .magnet-bounce-options, .special-item-options, .custom-game-options {
   border: 1px solid #d9bd8e; border-radius: 12px; padding: 9px 12px 11px;
 }
 .game-mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; margin: 16px 0 0; }
-.game-mode-options legend, .custom-game-options > legend, .shake-options legend, .magnet-options legend, .special-item-options legend { font-weight: 800; }
-.game-mode-options label, .shake-options label, .magnet-options label, .special-item-options > label { display: flex; min-height: 32px; align-items: center; gap: 6px; font-weight: 700; }
-.game-mode-options input, .shake-options input, .magnet-options input, .special-item-options input { accent-color: #aa7040; }
-.game-mode-options p, .shake-options p, .magnet-options p, .special-item-options p { grid-column: 1 / -1; margin: 3px 0 0; color: #745945; font-size: .8rem; line-height: 1.45; }
+.game-mode-options legend, .custom-game-options > legend, .shake-options legend, .magnet-options legend, .magnet-bounce-options legend, .special-item-options legend { font-weight: 800; }
+.game-mode-options label, .shake-options label, .magnet-options label, .magnet-bounce-options label, .special-item-options > label { display: flex; min-height: 32px; align-items: center; gap: 6px; font-weight: 700; }
+.game-mode-options input, .shake-options input, .magnet-options input, .magnet-bounce-options input, .special-item-options input { accent-color: #aa7040; }
+.game-mode-options p, .shake-options p, .magnet-options p, .magnet-bounce-options p, .special-item-options p { grid-column: 1 / -1; margin: 3px 0 0; color: #745945; font-size: .8rem; line-height: 1.45; }
 .custom-game-options { display: grid; gap: 9px; margin: 10px 0 0; }
 .custom-game-options:disabled { opacity: .52; }
 #skin-options { margin: 10px 0 0; }
@@ -1386,7 +1386,7 @@ body[data-game-skin="switch"] :is(.score-card, .next-card)::after {
 #settings-dialog .debug-options { margin: 10px 0 0; }
 .shake-options, .special-item-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; margin: 0; }
 .special-item-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.magnet-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 0; }
+.magnet-options, .magnet-bounce-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 0; }
 .magnet-choice-options {
   position: relative;
   display: grid;

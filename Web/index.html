@@ -169,13 +169,19 @@
       <p>합체할 때 파장이 주변 과일을 밀어내요. 크게/더 크게는 밀어내는 힘과 범위만 키워요. 화면 흔들림은 기본 강도로 유지돼요.</p>
     </fieldset>
     <fieldset class="magnet-options">
-      <legend>자석 모드</legend>
+      <legend>기본 자석</legend>
       <div class="magnet-choice-options">
         <label><input type="radio" name="magnet-mode" value="off" checked>꺼짐 (기본)</label>
         <label><input type="radio" name="magnet-mode" value="on">켜짐</label>
         <div id="season-magnet-lock" class="season-magnet-lock" role="status" hidden>현재 시즌 적용 중입니다</div>
       </div>
-      <p>같은 크기의 과일끼리 끌어당기고, 닿으면 통통 튕겨 주변 과일을 밀어요. 잠시 뒤 다시 닿으면 합쳐져요.</p>
+      <p>같은 크기의 과일끼리 서로 끌어당겨요. 현재 시즌에는 기본으로 작동해요.</p>
+    </fieldset>
+    <fieldset class="magnet-bounce-options">
+      <legend>통통 튀는 자석</legend>
+      <label><input type="radio" name="magnet-bounce-mode" value="off" checked>꺼짐</label>
+      <label><input type="radio" name="magnet-bounce-mode" value="on">켜짐</label>
+      <p>같은 과일이 자석에 끌려갈 때 통통 뛰어 작은 과일 더미를 넘어요. 현재 강도 5단계예요.</p>
     </fieldset>
     <fieldset class="special-item-options">
       <legend>특수 아이템</legend>

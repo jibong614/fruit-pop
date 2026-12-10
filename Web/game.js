@@ -7,6 +7,7 @@ const SKIN_KEY = 'fruit-pop-game-skin';
 const GAME_MODE_KEY = 'fruit-pop-game-mode';
 const SHAKE_MODE_KEY = 'fruit-pop-shake-mode';
 const MAGNET_MODE_KEY = 'fruit-pop-magnet-mode';
+const MAGNET_BOUNCE_MODE_KEY = 'fruit-pop-magnet-bounce-mode';
 const SPECIAL_ITEMS_KEY = 'fruit-pop-special-items';
 const SPECIAL_ITEM_TYPES = ['bomb','quake','fusion','freeze'];
 const SPECIAL_ITEM_RADIUS = 16;
@@ -25,6 +26,7 @@ const THEME_PRESETS = {
   berry:{background:'#f5e4e5',box:'#efd2d4',elements:'#d99aa2'}
 };
 const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
+const BOUNCY_MAGNET_TUNING = {attraction:1.85,range:3.4,hopStage:5,hopDistance:2.7,hopCooldown:.58};
 let gameMode = 'original';
 let gameSkin = 'basic';
 let preferredGameSkin = 'basic';
@@ -32,6 +34,8 @@ let shakeMode = 'normal';
 let configuredShakeMode = 'normal';
 let magnetMode = 'off';
 let configuredMagnetMode = 'off';
+let magnetBounceMode = 'off';
+let configuredMagnetBounceMode = 'off';
 let specialItemMode = 'none';
 let configuredSpecialItemMode = 'none';
 let themeColors = {...DEFAULT_THEME};
@@ -51,12 +55,14 @@ try {
   const savedGameMode = localStorage.getItem(GAME_MODE_KEY);
   const savedShakeMode = localStorage.getItem(SHAKE_MODE_KEY);
   const savedMagnetMode = localStorage.getItem(MAGNET_MODE_KEY);
+  const savedMagnetBounceMode = localStorage.getItem(MAGNET_BOUNCE_MODE_KEY);
   const savedSpecialItems = localStorage.getItem(SPECIAL_ITEMS_KEY);
   const savedThemeBackgroundStyle = localStorage.getItem(THEME_BACKGROUND_STYLE_KEY);
   gameMode = savedGameMode === 'custom' ? 'custom' : 'original';
   switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
   if(['strong','strongest'].includes(savedShakeMode)) configuredShakeMode=savedShakeMode;
   if(savedMagnetMode === 'on') configuredMagnetMode='on';
+  if(savedMagnetBounceMode === 'on') configuredMagnetBounceMode='on';
   if(savedSpecialItems === 'random') configuredSpecialItemMode='random';
   if(['solid','pattern','gradient'].includes(savedThemeBackgroundStyle)) configuredThemeBackgroundStyle=savedThemeBackgroundStyle;
   if(savedSkin === 'switch'){
@@ -66,6 +72,7 @@ try {
   gameSkin = preferredGameSkin;
   shakeMode = gameMode === 'custom' ? configuredShakeMode : 'normal';
   magnetMode = gameMode === 'custom' ? configuredMagnetMode : 'off';
+  magnetBounceMode = gameMode === 'custom' ? configuredMagnetBounceMode : 'off';
   specialItemMode = gameMode === 'custom' ? configuredSpecialItemMode : 'none';
 } catch {}
 try {
@@ -452,8 +459,9 @@ function scoreMerge(sourceLevel, drop){
   return sourceLevel+1 + Math.min(combo-1,5) + largeFruitBonus + chainBonus;
 }
 function applyFruitMagnets(dt){
-  if(!seasonMagnetActive && !(gameMode==='custom' && magnetMode==='on')) return;
-  const tuning=seasonMagnetActive?activeSeason.magnetTuning:null;
+  const bouncingMagnet=gameMode==='custom' && magnetBounceMode==='on';
+  if(!seasonMagnetActive && !(gameMode==='custom' && magnetMode==='on') && !bouncingMagnet) return;
+  const tuning=bouncingMagnet?BOUNCY_MAGNET_TUNING:null;
   const attraction=900*(tuning?.attraction||1);
   const rangeScale=tuning?.range||2.8;
   for(let i=0;i<bodies.length;i++){
@@ -573,7 +581,7 @@ function walls(p){
 function contact(a,b,checkMerge){
   const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
   const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
-  const magnetEnabled=seasonMagnetActive || (gameMode==='custom' && magnetMode==='on');
+  const magnetEnabled=seasonMagnetActive || (gameMode==='custom' && (magnetMode==='on' || magnetBounceMode==='on'));
   // The sprites have a little transparent padding, so allow same-size basic fruit
   // to merge as soon as their visible edges meet instead of requiring collider overlap.
   if(checkMerge && !frozenA && !frozenB && a.level===b.level && !magnetEnabled && d2<=(sum+1.5)*(sum+1.5)){
@@ -1231,6 +1239,7 @@ const customGameOptions = document.querySelector('#custom-game-options');
 const shakeModeChoices = document.querySelectorAll('input[name="shake-mode"]');
 const magnetModeChoices = document.querySelectorAll('input[name="magnet-mode"]');
 const seasonMagnetLock = document.querySelector('#season-magnet-lock');
+const magnetBounceModeChoices = document.querySelectorAll('input[name="magnet-bounce-mode"]');
 const specialItemChoices = document.querySelectorAll('input[name="special-items"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
 const customThemeControls = document.querySelector('#custom-theme-controls');
@@ -1340,11 +1349,13 @@ function syncGameModeSettings(){
   for(const choice of gameModeChoices) choice.checked=choice.value===gameMode;
   shakeMode=custom?configuredShakeMode:'normal';
   magnetMode=custom?configuredMagnetMode:'off';
+  magnetBounceMode=custom?configuredMagnetBounceMode:'off';
   specialItemMode=custom?configuredSpecialItemMode:'none';
   for(const choice of shakeModeChoices) choice.checked=choice.value===(custom?configuredShakeMode:'normal');
   for(const choice of magnetModeChoices) choice.checked=choice.value===(custom?configuredMagnetMode:'off');
   for(const choice of magnetModeChoices) choice.disabled=seasonMagnetActive;
   if(seasonMagnetLock) seasonMagnetLock.hidden=!seasonMagnetActive;
+  for(const choice of magnetBounceModeChoices) choice.checked=choice.value===(custom?configuredMagnetBounceMode:'off');
   for(const choice of specialItemChoices) choice.checked=choice.value===(custom?specialItemMode:'none');
   for(const choice of skinChoices) choice.checked=choice.value===preferredGameSkin;
   themeColors={...configuredThemeColors};
@@ -1454,6 +1465,15 @@ for(const choice of magnetModeChoices){
     configuredMagnetMode=choice.value==='on'?'on':'off';
     magnetMode=gameMode==='custom'?configuredMagnetMode:'off';
     try {localStorage.setItem(MAGNET_MODE_KEY,configuredMagnetMode)} catch {}
+  });
+}
+for(const choice of magnetBounceModeChoices){
+  choice.checked=choice.value===(gameMode==='custom'?configuredMagnetBounceMode:'off');
+  choice.addEventListener('change',()=>{
+    if(!choice.checked) return;
+    configuredMagnetBounceMode=choice.value==='on'?'on':'off';
+    magnetBounceMode=gameMode==='custom'?configuredMagnetBounceMode:'off';
+    try {localStorage.setItem(MAGNET_BOUNCE_MODE_KEY,configuredMagnetBounceMode)} catch {}
   });
 }
 for(const choice of specialItemChoices){
@@ -1810,9 +1830,10 @@ function showRankingSettings(record){
   rankingDetailTitle.textContent=`${record.nickname} · 커스텀 설정`;
   const skin={basic:'기본 스킨',switch:'스위치 스킨'}[settings?.skin]||'정보 없음';
   const shake={normal:'기본 파장',strong:'큰 파장',strongest:'더 큰 파장'}[settings?.shakeMode]||'기본 파장';
-  const magnet=settings?.magnetMode==='on'?'자석 켬':'자석 끔';
+  const magnet=settings?.magnetMode==='on'?'기본 자석 켬':'기본 자석 끔';
+  const bounce=settings?.magnetBounceMode==='on'?'통통 튀는 자석 켬':'통통 튀는 자석 끔';
   const items={none:'아이템 없음',random:'랜덤 아이템'}[settings?.specialItems]||'아이템 정보 없음';
-  rankingDetailSettings.textContent=`${skin} · ${shake} · ${magnet} · ${items}`;
+  rankingDetailSettings.textContent=`${skin} · ${shake} · ${magnet} · ${bounce} · ${items}`;
   rankingDetail.hidden=false;
   rankingDetail.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
 }
@@ -1842,7 +1863,7 @@ function submitScoreRecord(finalScore,nickname){
   const record={
     id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,
     nickname,score:finalScore,createdAt:Date.now(),gameMode,
-    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,specialItems:specialItemMode}:null
+    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,magnetBounceMode,specialItems:specialItemMode}:null
   };
   const records=loadLocalScores();
   records.push(record);
