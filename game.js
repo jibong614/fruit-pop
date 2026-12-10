@@ -42,6 +42,10 @@ let themeBackgroundStyle = 'pattern';
 let configuredThemeBackgroundStyle = 'pattern';
 let playerNickname = '';
 let switchUnlocked = false;
+const activeSeason = (window.FRUIT_POP_SEASONS || [])
+  .filter(season => season?.startsAt && Date.parse(season.startsAt) <= Date.now() && (!season.endsAt || Date.now() < Date.parse(season.endsAt)))
+  .sort((a,b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))[0] || null;
+const seasonMagnetActive = activeSeason?.effects?.magnet === true;
 try {
   const savedSkin = localStorage.getItem(SKIN_KEY);
   const savedGameMode = localStorage.getItem(GAME_MODE_KEY);
@@ -116,6 +120,39 @@ const cloudContext = cloudCanvas.getContext('2d');
 const CLOUD_WIDTH = 600, CLOUD_HEIGHT = 128;
 const dropCloudSprite = new Image();
 const startMenu = document.querySelector('#start-menu');
+const seasonNotice = document.querySelector('#season-notice');
+const seasonNoticeButton = document.querySelector('#season-notice-button');
+const seasonNoticeTooltip = document.querySelector('#season-notice-tooltip');
+if(activeSeason && seasonNotice && seasonNoticeButton && seasonNoticeTooltip){
+  const icon = seasonNotice.querySelector('.season-icon');
+  if(activeSeason.icon){
+    icon.src = activeSeason.icon;
+    icon.hidden = false;
+  }
+  seasonNotice.hidden = false;
+  seasonNotice.querySelector('.season-notice-heading').textContent = `시즌 ${activeSeason.seasonNumber || 1} 효과`;
+  seasonNotice.querySelector('.season-notice-title').textContent = activeSeason.title;
+  seasonNoticeTooltip.replaceChildren(...(activeSeason.description || []).map((line,index)=>{
+    const item=document.createElement('div');item.textContent=line;return item;
+  }));
+  seasonNoticeButton.addEventListener('click',()=>{
+    const expanded=seasonNoticeButton.getAttribute('aria-expanded')==='true';
+    seasonNoticeButton.setAttribute('aria-expanded',String(!expanded));
+    seasonNoticeTooltip.hidden=expanded;
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(!seasonNotice.contains(event.target)){
+      seasonNoticeButton.setAttribute('aria-expanded','false');
+      seasonNoticeTooltip.hidden=true;
+    }
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+      seasonNoticeButton.setAttribute('aria-expanded','false');
+      seasonNoticeTooltip.hidden=true;
+    }
+  });
+}
 const appVersionLabel = document.querySelector('#app-version');
 if(appVersionLabel && window.FRUIT_POP_VERSION) appVersionLabel.textContent=`V${window.FRUIT_POP_VERSION}`;
 const gameScreen = document.querySelector('#game-screen');
@@ -173,6 +210,7 @@ const OVERFLOW_WARNING_ENTER_DELAY = .18;
 const OVERFLOW_WARNING_RELEASE_DELAY = .28;
 const MAGNET_BOUNCE_DELAY = .24;
 let magnetBouncePairs = new WeakMap();
+let magnetHopReadyAt = new WeakMap();
 let overflowCriticalRelease = 0;
 let overflowWarningEnter = 0;
 let overflowWarningRelease = 0;
@@ -256,6 +294,7 @@ function updateHud(){
 }
 function reset(){
   bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
+  magnetBouncePairs=new WeakMap();magnetHopReadyAt=new WeakMap();
   dropCount=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
   currentDrop=null; bestChain=0; overflowWarning=false; overflowCritical=false; overflowCriticalRelease=0; overflowWarningEnter=0; overflowWarningRelease=0;
@@ -413,7 +452,10 @@ function scoreMerge(sourceLevel, drop){
   return sourceLevel+1 + Math.min(combo-1,5) + largeFruitBonus + chainBonus;
 }
 function applyFruitMagnets(dt){
-  if(gameMode!=='custom' || magnetMode!=='on') return;
+  if(!seasonMagnetActive && !(gameMode==='custom' && magnetMode==='on')) return;
+  const tuning=seasonMagnetActive?activeSeason.magnetTuning:null;
+  const attraction=900*(tuning?.attraction||1);
+  const rangeScale=tuning?.range||2.8;
   for(let i=0;i<bodies.length;i++){
     const a=bodies[i];
     if(a.dead || a.frozenUntil>clock) continue;
@@ -421,13 +463,24 @@ function applyFruitMagnets(dt){
       const b=bodies[j];
       if(b.dead || b.level!==a.level || b.frozenUntil>clock) continue;
       const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
-      const range=(a.r+b.r)*2.8;
+      const range=(a.r+b.r)*rangeScale;
       if(distance<1 || distance>=range) continue;
       const falloff=1-distance/range;
-      const acceleration=900*falloff*falloff/Math.sqrt(Math.max(.55,a.r/30));
+      const acceleration=attraction*falloff*falloff/Math.sqrt(Math.max(.55,a.r/30));
       const impulse=acceleration*dt/distance;
+      const settledA=a.ground||Math.abs(a.vy)<30;
+      const settledB=b.ground||Math.abs(b.vy)<30;
       a.vx+=dx*impulse;a.vy+=dy*impulse;
       b.vx-=dx*impulse;b.vy-=dy*impulse;
+      if(tuning && distance<(a.r+b.r)*tuning.hopDistance && !activeDropFor(a,b)){
+        const hopStage=clamp(tuning.hopStage||1,1,5);
+        const hopVelocity=250+(hopStage-1)*40;
+        const hopCooldown=tuning.hopCooldown;
+        const readyA=(magnetHopReadyAt.get(a)||0)<=clock;
+        const readyB=(magnetHopReadyAt.get(b)||0)<=clock;
+        if(readyA&&settledA){a.vy=-hopVelocity;a.ground=false;magnetHopReadyAt.set(a,clock+hopCooldown);}
+        if(readyB&&settledB){b.vy=-hopVelocity;b.ground=false;magnetHopReadyAt.set(b,clock+hopCooldown);}
+      }
     }
   }
 }
@@ -520,7 +573,7 @@ function walls(p){
 function contact(a,b,checkMerge){
   const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
   const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
-  const magnetEnabled=gameMode==='custom' && magnetMode==='on';
+  const magnetEnabled=seasonMagnetActive || (gameMode==='custom' && magnetMode==='on');
   // The sprites have a little transparent padding, so allow same-size basic fruit
   // to merge as soon as their visible edges meet instead of requiring collider overlap.
   if(checkMerge && !frozenA && !frozenB && a.level===b.level && !magnetEnabled && d2<=(sum+1.5)*(sum+1.5)){
@@ -529,9 +582,12 @@ function contact(a,b,checkMerge){
   if(d2>sum*sum) return;
   if(frozenA && frozenB) return;
   const magnetPair=magnetEnabled && !frozenA && !frozenB && a.level===b.level;
-  let magnetBouncing=magnetPair && magnetBounceUntil(a,b)>clock;
+  const directDropHit=magnetPair && Boolean(activeDropFor(a,b));
+  let magnetBouncing=magnetPair && !directDropHit && magnetBounceUntil(a,b)>clock;
   if(checkMerge && !frozenA && !frozenB && a.level===b.level){
-    if(!magnetPair){merge(a,b);return;}
+    // A fruit deliberately dropped onto its matching target should merge on
+    // impact; reserve the magnetic bounce for pairs that meet by attraction.
+    if(!magnetPair || directDropHit){merge(a,b);return;}
     const bounceUntil=magnetBounceUntil(a,b);
     if(bounceUntil && bounceUntil<=clock){
       clearMagnetBounce(a,b);
@@ -1174,6 +1230,7 @@ const gameModeChoices = document.querySelectorAll('input[name="game-mode"]');
 const customGameOptions = document.querySelector('#custom-game-options');
 const shakeModeChoices = document.querySelectorAll('input[name="shake-mode"]');
 const magnetModeChoices = document.querySelectorAll('input[name="magnet-mode"]');
+const seasonMagnetLock = document.querySelector('#season-magnet-lock');
 const specialItemChoices = document.querySelectorAll('input[name="special-items"]');
 const basicThemeOptions = document.querySelector('#basic-theme-options');
 const customThemeControls = document.querySelector('#custom-theme-controls');
@@ -1286,6 +1343,8 @@ function syncGameModeSettings(){
   specialItemMode=custom?configuredSpecialItemMode:'none';
   for(const choice of shakeModeChoices) choice.checked=choice.value===(custom?configuredShakeMode:'normal');
   for(const choice of magnetModeChoices) choice.checked=choice.value===(custom?configuredMagnetMode:'off');
+  for(const choice of magnetModeChoices) choice.disabled=seasonMagnetActive;
+  if(seasonMagnetLock) seasonMagnetLock.hidden=!seasonMagnetActive;
   for(const choice of specialItemChoices) choice.checked=choice.value===(custom?specialItemMode:'none');
   for(const choice of skinChoices) choice.checked=choice.value===preferredGameSkin;
   themeColors={...configuredThemeColors};
