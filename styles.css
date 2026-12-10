@@ -188,7 +188,17 @@ footer{display:flex;justify-content:center;gap:clamp(20px,5vw,70px);margin-top:1
 }
 @media(prefers-reduced-motion:reduce){.season-icon{animation:none}}
 .season-notice-heading {padding:.12em .9em;border-radius:2em;background:#ffe9ae;color:#65381e;font-size:clamp(.72rem,3vw,.98rem)}
-.season-notice-title {color:#fff0bb;font-size:clamp(1.2rem,5vw,2rem);line-height:1.12;text-shadow:0 2px #712b1d}
+.season-notice-title {
+  color:#fff4c9;
+  font-family:"Jua",system-ui,sans-serif;
+  font-size:clamp(1.45rem,6vw,2.35rem);
+  font-weight:900;
+  letter-spacing:.015em;
+  line-height:1.12;
+  -webkit-text-stroke:.45px #814522;
+  paint-order:stroke fill;
+  text-shadow:0 2px #71341e,0 3px 5px #77321e66;
+}
 .season-notice-tooltip {
   position: absolute;
   top: calc(100% + 10px);
