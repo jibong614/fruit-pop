@@ -574,42 +574,20 @@ function walls(p){
   if(p.x>RIGHT-p.r){p.x=RIGHT-p.r;if(p.vx>0)p.vx*=-.24;}
   if(p.y>floorY()-p.r){
     p.y=floorY()-p.r;
-    if(p.vy>0)p.vy=p.vy>95?-p.vy*.08:0;
+    if(p.vy>0)p.vy=p.vy>95?-p.vy*.04:0;
     p.ground=true;
   }
 }
 function contact(a,b,checkMerge){
   const dx=b.x-a.x,dy=b.y-a.y,sum=a.r+b.r,d2=dx*dx+dy*dy;
   const frozenA=a.frozenUntil>clock,frozenB=b.frozenUntil>clock;
-  const magnetEnabled=seasonMagnetActive || (gameMode==='custom' && (magnetMode==='on' || magnetBounceMode==='on'));
-  // The sprites have a little transparent padding, so allow same-size basic fruit
-  // to merge as soon as their visible edges meet instead of requiring collider overlap.
-  if(checkMerge && !frozenA && !frozenB && a.level===b.level && !magnetEnabled && d2<=(sum+1.5)*(sum+1.5)){
+  const sameFruit=a.level===b.level;
+  // Merge as soon as matching fruit sprites touch, including in magnet modes.
+  if(sameFruit && !frozenA && !frozenB && d2<=(sum+1.5)*(sum+1.5)){
     merge(a,b);return;
   }
   if(d2>sum*sum) return;
   if(frozenA && frozenB) return;
-  const magnetPair=magnetEnabled && !frozenA && !frozenB && a.level===b.level;
-  const directDropHit=magnetPair && Boolean(activeDropFor(a,b));
-  let magnetBouncing=magnetPair && !directDropHit && magnetBounceUntil(a,b)>clock;
-  if(checkMerge && !frozenA && !frozenB && a.level===b.level){
-    // A fruit deliberately dropped onto its matching target should merge on
-    // impact; reserve the magnetic bounce for pairs that meet by attraction.
-    if(!magnetPair || directDropHit){merge(a,b);return;}
-    const bounceUntil=magnetBounceUntil(a,b);
-    if(bounceUntil && bounceUntil<=clock){
-      clearMagnetBounce(a,b);
-      merge(a,b);
-      return;
-    }
-    if(!bounceUntil){
-      // Keep this one-bounce latch after separation so a later re-contact
-      // merges instead of restarting the bounce delay forever.
-      startMagnetBounce(a,b);
-      magnetBouncing=true;
-      a.vy-=72;b.vy-=72;
-    }
-  }
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
   // Smaller fruit transfer more impact to larger fruit while size still adds inertia.
   const ia=frozenA?0:1/Math.pow(a.r,1.5),ib=frozenB?0:1/Math.pow(b.r,1.5),inv=1/(ia+ib);
@@ -623,7 +601,7 @@ function contact(a,b,checkMerge){
     const drop = activeDropFor(a,b);
     if(drop) a.drop=b.drop=drop;
   }
-  const restitution=magnetBouncing?1.58:normal < -100?.94:.82;
+  const restitution=normal < -100?.76:.66;
   const impulse=-(normal*restitution)*inv;
   const slide=clamp(-(vx*-uy+vy*ux-a.spin*a.r-b.spin*b.r)*inv/3,-impulse*.3,impulse*.3);
   a.vx-=(impulse*ux-slide*uy)*ia; a.vy-=(impulse*uy+slide*ux)*ia;
@@ -756,7 +734,7 @@ function tick(dt){
   applyFruitMagnets(dt);
   for(const p of bodies){
     if(p.frozenUntil>clock){p.ground=false;continue;}
-    p.ground=false; p.vy+=1650*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
+    p.ground=false; p.vy+=1850*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.angle+=p.spin*dt;
     if(p.y+p.r>=LINE+8)p.entered=true;
     if(clock-p.born>.86)p.depth=0;
