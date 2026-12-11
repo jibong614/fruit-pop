@@ -574,7 +574,7 @@ function walls(p){
   if(p.x>RIGHT-p.r){p.x=RIGHT-p.r;if(p.vx>0)p.vx*=-.24;}
   if(p.y>floorY()-p.r){
     p.y=floorY()-p.r;
-    if(p.vy>0)p.vy=p.vy>95?-p.vy*.15:0;
+    if(p.vy>0)p.vy=p.vy>95?-p.vy*.08:0;
     p.ground=true;
   }
 }
@@ -611,7 +611,8 @@ function contact(a,b,checkMerge){
     }
   }
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
-  const ia=frozenA?0:1/Math.pow(a.r,1.7),ib=frozenB?0:1/Math.pow(b.r,1.7),inv=1/(ia+ib);
+  // Smaller fruit transfer more impact to larger fruit while size still adds inertia.
+  const ia=frozenA?0:1/Math.pow(a.r,1.5),ib=frozenB?0:1/Math.pow(b.r,1.5),inv=1/(ia+ib);
   if(!inv) return;
   const penetration=(sum-d)*.83*inv;
   a.x-=ux*penetration*ia; a.y-=uy*penetration*ia;
@@ -622,7 +623,7 @@ function contact(a,b,checkMerge){
     const drop = activeDropFor(a,b);
     if(drop) a.drop=b.drop=drop;
   }
-  const restitution=magnetBouncing?1.58:normal < -100?1.15:1;
+  const restitution=magnetBouncing?1.58:normal < -100?.94:.82;
   const impulse=-(normal*restitution)*inv;
   const slide=clamp(-(vx*-uy+vy*ux-a.spin*a.r-b.spin*b.r)*inv/3,-impulse*.3,impulse*.3);
   a.vx-=(impulse*ux-slide*uy)*ia; a.vy-=(impulse*uy+slide*ux)*ia;
@@ -755,12 +756,12 @@ function tick(dt){
   applyFruitMagnets(dt);
   for(const p of bodies){
     if(p.frozenUntil>clock){p.ground=false;continue;}
-    p.ground=false; p.vy+=1280*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
+    p.ground=false; p.vy+=1650*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.angle+=p.spin*dt;
     if(p.y+p.r>=LINE+8)p.entered=true;
     if(clock-p.born>.86)p.depth=0;
   }
-  for(let pass=0;pass<5;pass++){
+  for(let pass=0;pass<7;pass++){
     const count=bodies.length;
     for(let i=0;i<count;i++){
       const a=bodies[i]; if(a.dead)continue;
