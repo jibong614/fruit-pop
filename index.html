@@ -157,10 +157,35 @@
     <legend>게임 모드</legend>
     <label><input type="radio" name="game-mode" value="original" checked>오리지널</label>
     <label><input type="radio" name="game-mode" value="custom">커스텀</label>
-    <p>커스텀 모드에서는 합체 파장, 자석 모드, 특수 아이템을 조절할 수 있어요. 수박 두 개가 만나면 사라져요.</p>
+    <p>커스텀 모드에서는 중력, 과일 무게 차이, 충돌 튕김, 자석 강도와 합체 파장, 특수 아이템을 조절할 수 있어요. 수박 두 개가 만나면 사라져요.</p>
   </fieldset>
   <fieldset id="custom-game-options" class="custom-game-options" disabled>
     <legend>커스텀 옵션</legend>
+    <fieldset class="physics-tuning">
+      <legend>물리 조절</legend>
+      <div class="physics-slider">
+        <span class="physics-slider-label"><span class="physics-title-group"><button id="physics-gravity-title" class="physics-slider-title" type="button" data-physics-reset="gravity" title="이 항목만 기본값으로 되돌리기">중력</button><button class="physics-help-button" type="button" data-physics-help="physics-gravity-help" aria-label="중력 조절 효과 설명" aria-expanded="false" aria-controls="physics-gravity-help">?</button></span><output id="physics-gravity-value" for="physics-gravity">1,850</output></span>
+        <span class="physics-range"><input id="physics-gravity" type="range" min="0" max="6000" step="50" value="1850" aria-labelledby="physics-gravity-title"><span class="physics-default-marker" aria-hidden="true" title="기본값 위치"></span></span>
+        <p id="physics-gravity-help" class="physics-slider-help" role="tooltip" hidden>중력을 높이면 과일이 더 빠르게 떨어지고, 부딪힐 때와 아래로 누를 때 힘이 커져요.</p>
+      </div>
+      <div class="physics-slider">
+        <span class="physics-slider-label"><span class="physics-title-group"><button id="physics-weight-title" class="physics-slider-title" type="button" data-physics-reset="weightExponent" title="이 항목만 기본값으로 되돌리기">과일 무게 차이</button><button class="physics-help-button" type="button" data-physics-help="physics-weight-help" aria-label="과일 무게 차이 설명" aria-expanded="false" aria-controls="physics-weight-help">?</button></span><output id="physics-weight-value" for="physics-weight">1.5</output></span>
+        <span class="physics-range"><input id="physics-weight" type="range" min="0.5" max="3.5" step="0.1" value="1.5" aria-labelledby="physics-weight-title"><span class="physics-default-marker" aria-hidden="true" title="기본값 위치"></span></span>
+        <p id="physics-weight-help" class="physics-slider-help" role="tooltip" hidden>높이면 큰 과일이 작은 과일보다 훨씬 무거워져요. 낮추면 작은 과일도 큰 과일을 더 잘 밀어 틈으로 들어가요.</p>
+      </div>
+      <div class="physics-slider">
+        <span class="physics-slider-label"><span class="physics-title-group"><button id="physics-bounce-title" class="physics-slider-title" type="button" data-physics-reset="collisionBounce" title="이 항목만 기본값으로 되돌리기">충돌 튕김</button><button class="physics-help-button" type="button" data-physics-help="physics-bounce-help" aria-label="충돌 튕김 설명" aria-expanded="false" aria-controls="physics-bounce-help">?</button></span><output id="physics-bounce-value" for="physics-bounce">0.66</output></span>
+        <span class="physics-range"><input id="physics-bounce" type="range" min="0" max="2.0" step="0.02" value="0.66" aria-labelledby="physics-bounce-title"><span class="physics-default-marker" aria-hidden="true" title="기본값 위치"></span></span>
+        <p id="physics-bounce-help" class="physics-slider-help" role="tooltip" hidden>높이면 부딪힌 과일이 더 크게 튕겨요. 1을 넘기면 충돌할 때 에너지가 더해져 반응이 과감해져요.</p>
+      </div>
+      <div class="physics-slider">
+        <span class="physics-slider-label"><span class="physics-title-group"><button id="physics-magnet-title" class="physics-slider-title" type="button" data-physics-reset="magnetStrength" title="이 항목만 기본값으로 되돌리기">자석 강도</button><button class="physics-help-button" type="button" data-physics-help="physics-magnet-help" aria-label="자석 강도 설명" aria-expanded="false" aria-controls="physics-magnet-help">?</button></span><output id="physics-magnet-value" for="physics-magnet">900</output></span>
+        <span class="physics-range"><input id="physics-magnet" type="range" min="0" max="6000" step="50" value="900" aria-labelledby="physics-magnet-title"><span class="physics-default-marker" aria-hidden="true" title="기본값 위치"></span></span>
+        <p id="physics-magnet-help" class="physics-slider-help" role="tooltip" hidden>높이면 같은 종류 과일이 더 빠르고 강하게 서로 끌려가요. 통통 튀는 자석에서도 당기는 힘이 함께 커져요.</p>
+      </div>
+      <p class="physics-tuning-help">값은 바꾸는 즉시 적용되고 저장돼요. 무게 차이를 낮추면 작은 과일이 큰 과일을 더 잘 밀어요.</p>
+      <button id="physics-defaults" class="physics-defaults" type="button">기본값으로 초기화</button>
+    </fieldset>
     <fieldset class="shake-options">
       <legend>터질 때 파장</legend>
       <label><input type="radio" name="shake-mode" value="normal" checked>기본</label>

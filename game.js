@@ -9,6 +9,7 @@ const SHAKE_MODE_KEY = 'fruit-pop-shake-mode';
 const MAGNET_MODE_KEY = 'fruit-pop-magnet-mode';
 const MAGNET_BOUNCE_MODE_KEY = 'fruit-pop-magnet-bounce-mode';
 const SPECIAL_ITEMS_KEY = 'fruit-pop-special-items';
+const PHYSICS_TUNING_KEY = 'fruit-pop-physics-tuning-v1';
 const SPECIAL_ITEM_TYPES = ['bomb','quake','fusion','freeze'];
 const SPECIAL_ITEM_RADIUS = 16;
 const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
@@ -27,6 +28,8 @@ const THEME_PRESETS = {
 };
 const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
 const BOUNCY_MAGNET_TUNING = {attraction:1.85,range:3.4,hopStage:5,hopDistance:2.7,hopCooldown:.58};
+const DEFAULT_PHYSICS_TUNING = Object.freeze({gravity:1850,weightExponent:1.5,collisionBounce:.66,magnetStrength:900});
+let physicsTuning = {...DEFAULT_PHYSICS_TUNING};
 let gameMode = 'original';
 let gameSkin = 'basic';
 let preferredGameSkin = 'basic';
@@ -210,6 +213,16 @@ const overView = document.querySelector('#over'), resultView = document.querySel
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scoreFormat = new Intl.NumberFormat('ko-KR');
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const activePhysicsTuning = () => gameMode==='custom' ? physicsTuning : DEFAULT_PHYSICS_TUNING;
+try {
+  const savedPhysics=JSON.parse(localStorage.getItem(PHYSICS_TUNING_KEY));
+  if(savedPhysics && typeof savedPhysics==='object'){
+    if(Number.isFinite(savedPhysics.gravity)) physicsTuning.gravity=Math.round(Math.max(0,Math.min(6000,savedPhysics.gravity))/50)*50;
+    if(Number.isFinite(savedPhysics.weightExponent)) physicsTuning.weightExponent=Math.round(Math.max(.5,Math.min(3.5,savedPhysics.weightExponent))*10)/10;
+    if(Number.isFinite(savedPhysics.collisionBounce)) physicsTuning.collisionBounce=Math.round(Math.max(0,Math.min(2,savedPhysics.collisionBounce))*50)/50;
+    if(Number.isFinite(savedPhysics.magnetStrength)) physicsTuning.magnetStrength=Math.round(Math.max(0,Math.min(6000,savedPhysics.magnetStrength))/50)*50;
+  }
+} catch {}
 let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, overflowCritical, ended, shake, bag;
 const OVERFLOW_GAMEOVER_DELAY = 3;
 const OVERFLOW_CRITICAL_RELEASE_DELAY = .35;
@@ -462,7 +475,7 @@ function applyFruitMagnets(dt){
   const bouncingMagnet=gameMode==='custom' && magnetBounceMode==='on';
   if(!seasonMagnetActive && !(gameMode==='custom' && magnetMode==='on') && !bouncingMagnet) return;
   const tuning=bouncingMagnet?BOUNCY_MAGNET_TUNING:null;
-  const attraction=900*(tuning?.attraction||1);
+  const attraction=activePhysicsTuning().magnetStrength*(tuning?.attraction||1);
   const rangeScale=tuning?.range||2.8;
   for(let i=0;i<bodies.length;i++){
     const a=bodies[i];
@@ -590,7 +603,8 @@ function contact(a,b,checkMerge){
   if(frozenA && frozenB) return;
   const d=Math.sqrt(d2), ux=d?dx/d:1, uy=d?dy/d:0;
   // Smaller fruit transfer more impact to larger fruit while size still adds inertia.
-  const ia=frozenA?0:1/Math.pow(a.r,1.5),ib=frozenB?0:1/Math.pow(b.r,1.5),inv=1/(ia+ib);
+  const physics=activePhysicsTuning();
+  const ia=frozenA?0:1/Math.pow(a.r,physics.weightExponent),ib=frozenB?0:1/Math.pow(b.r,physics.weightExponent),inv=1/(ia+ib);
   if(!inv) return;
   const penetration=(sum-d)*.83*inv;
   a.x-=ux*penetration*ia; a.y-=uy*penetration*ia;
@@ -601,7 +615,7 @@ function contact(a,b,checkMerge){
     const drop = activeDropFor(a,b);
     if(drop) a.drop=b.drop=drop;
   }
-  const restitution=normal < -100?.76:.66;
+  const restitution=physics.collisionBounce+(normal < -100?.1:0);
   const impulse=-(normal*restitution)*inv;
   const slide=clamp(-(vx*-uy+vy*ux-a.spin*a.r-b.spin*b.r)*inv/3,-impulse*.3,impulse*.3);
   a.vx-=(impulse*ux-slide*uy)*ia; a.vy-=(impulse*uy+slide*ux)*ia;
@@ -731,10 +745,11 @@ function tickSpecialItems(dt){
 function tick(dt){
   if(ended)return;
   clock+=dt; shake=Math.max(0,shake-23*dt);
+  const physics=activePhysicsTuning();
   applyFruitMagnets(dt);
   for(const p of bodies){
     if(p.frozenUntil>clock){p.ground=false;continue;}
-    p.ground=false; p.vy+=1850*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
+    p.ground=false; p.vy+=physics.gravity*dt; p.vx*=1-.24*dt; p.spin*=1-.55*dt;
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.angle+=p.spin*dt;
     if(p.y+p.r>=LINE+8)p.entered=true;
     if(clock-p.born>.86)p.depth=0;
@@ -1211,6 +1226,76 @@ const settingsMusic = document.querySelector('#settings-music');
 const settingsSound = document.querySelector('#settings-sound');
 const volumeSlider = document.querySelector('#music-volume');
 const volumeValue = document.querySelector('#music-volume-value');
+const physicsControls = {
+  gravity:{input:document.querySelector('#physics-gravity'),output:document.querySelector('#physics-gravity-value'),format:value=>scoreFormat.format(value)},
+  weightExponent:{input:document.querySelector('#physics-weight'),output:document.querySelector('#physics-weight-value'),format:value=>Number(value).toFixed(1)},
+  collisionBounce:{input:document.querySelector('#physics-bounce'),output:document.querySelector('#physics-bounce-value'),format:value=>Number(value).toFixed(2)},
+  magnetStrength:{input:document.querySelector('#physics-magnet'),output:document.querySelector('#physics-magnet-value'),format:value=>scoreFormat.format(value)}
+};
+for(const control of Object.values(physicsControls)){
+  control.range=control.input.parentElement;
+  control.marker=control.range.querySelector('.physics-default-marker');
+}
+const physicsDefaultsButton = document.querySelector('#physics-defaults');
+function syncPhysicsMarkers(){
+  for(const [key,control] of Object.entries(physicsControls)){
+    const min=Number(control.input.min),max=Number(control.input.max);
+    const ratio=(DEFAULT_PHYSICS_TUNING[key]-min)/(max-min);
+    const width=control.range.clientWidth;
+    control.marker.style.left=width>=18?`${9+ratio*(width-18)}px`:`${ratio*100}%`;
+  }
+}
+function syncPhysicsControls(){
+  for(const [key,control] of Object.entries(physicsControls)){
+    control.input.value=String(physicsTuning[key]);
+    control.output.value=control.format(physicsTuning[key]);
+    control.output.textContent=control.format(physicsTuning[key]);
+  }
+  syncPhysicsMarkers();
+}
+function savePhysicsTuning(){
+  try {localStorage.setItem(PHYSICS_TUNING_KEY,JSON.stringify(physicsTuning))} catch {}
+}
+syncPhysicsControls();
+for(const [key,control] of Object.entries(physicsControls)){
+  control.input.addEventListener('input',()=>{
+    physicsTuning[key]=Number(control.input.value);
+    syncPhysicsControls();
+    savePhysicsTuning();
+  });
+}
+physicsDefaultsButton.addEventListener('click',()=>{
+  physicsTuning={...DEFAULT_PHYSICS_TUNING};
+  syncPhysicsControls();
+  savePhysicsTuning();
+});
+for(const button of document.querySelectorAll('[data-physics-reset]')){
+  button.addEventListener('click',()=>{
+    const key=button.dataset.physicsReset;
+    if(!Object.hasOwn(DEFAULT_PHYSICS_TUNING,key)) return;
+    physicsTuning[key]=DEFAULT_PHYSICS_TUNING[key];
+    syncPhysicsControls();
+    savePhysicsTuning();
+  });
+}
+const physicsHelpButtons=document.querySelectorAll('[data-physics-help]');
+for(const button of physicsHelpButtons){
+  button.addEventListener('click',()=>{
+    const help=document.getElementById(button.dataset.physicsHelp);
+    const open=help.hidden;
+    for(const other of physicsHelpButtons){
+      other.setAttribute('aria-expanded','false');
+      document.getElementById(other.dataset.physicsHelp).hidden=true;
+    }
+    help.hidden=!open;
+    button.setAttribute('aria-expanded',String(open));
+  });
+}
+window.addEventListener('resize',syncPhysicsMarkers);
+if(typeof ResizeObserver==='function'){
+  const physicsMarkerObserver=new ResizeObserver(syncPhysicsMarkers);
+  for(const control of Object.values(physicsControls)) physicsMarkerObserver.observe(control.range);
+}
 
 const skinChoices = document.querySelectorAll('input[name="game-skin"]');
 const gameModeChoices = document.querySelectorAll('input[name="game-mode"]');
