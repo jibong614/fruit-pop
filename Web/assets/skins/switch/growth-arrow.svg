@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="band" x1="88%" y1="62%" x2="10%" y2="25%">
+      <stop stop-color="#ffeaa2" stop-opacity=".77"/>
+      <stop offset=".48" stop-color="#f8ed9d" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#c1ed74" stop-opacity=".95"/>
+    </linearGradient>
+    <radialGradient id="edge" cx="100" cy="100" r="94" gradientUnits="userSpaceOnUse">
+      <stop offset=".52" stop-color="#fff9cb" stop-opacity=".7"/>
+      <stop offset=".64" stop-color="#fff9cb" stop-opacity="0"/>
+      <stop offset=".86" stop-color="#fff9cb" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffd9" stop-opacity=".52"/>
+    </radialGradient>
+    <path id="arrow" d="M150 21 A94 94 0 1 1 52 19 L47 13 Q43 7 51 7 L84 8 Q92 8 91 17 L88 50 Q87 58 81 54 L72 47 Q70 46 67 49 A52 52 0 1 0 128 56 Q121 52 124 45 L136 25 Q141 16 150 21Z"/>
+  </defs>
+  <use href="#arrow" fill="url(#band)"/>
+  <use href="#arrow" fill="url(#edge)" stroke="#fff8cc" stroke-opacity=".72" stroke-width="1.8"/>
+  <path d="M54 11 Q61 10 66 11 M84 14 Q87 14 86 21" fill="none" stroke="#fffde6" stroke-opacity=".88" stroke-width="3" stroke-linecap="round"/>
+</svg>

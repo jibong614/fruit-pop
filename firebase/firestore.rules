@@ -44,11 +44,17 @@ service cloud.firestore {
         && request.resource.data.monthKey is string
         && request.resource.data.monthKey.size() == 7
         && request.resource.data.settings is map
-        && request.resource.data.settings.keys().hasAll(['skin', 'scoringMode', 'shakeMode', 'specialItems'])
-        && request.resource.data.settings.keys().hasOnly(['skin', 'scoringMode', 'shakeMode', 'specialItems'])
+        && request.resource.data.settings.keys().hasAll(['skin', 'scoringMode', 'shakeMode', 'magnetMode', 'magnetBounceMode', 'specialItems'])
+        && request.resource.data.settings.keys().hasOnly(['skin', 'scoringMode', 'shakeMode', 'magnetMode', 'magnetBounceMode', 'specialItems', 'magnetPushStrength'])
         && request.resource.data.settings.skin in ['basic', 'switch']
         && request.resource.data.settings.scoringMode in ['basic', 'unlimited']
         && request.resource.data.settings.shakeMode in ['normal', 'strong', 'strongest']
+        && request.resource.data.settings.magnetMode in ['off', 'on']
+        && request.resource.data.settings.magnetBounceMode in ['off', 'on']
+        && (!('magnetPushStrength' in request.resource.data.settings)
+          || (request.resource.data.settings.magnetPushStrength is int
+            && request.resource.data.settings.magnetPushStrength >= 0
+            && request.resource.data.settings.magnetPushStrength <= 6000))
         && request.resource.data.settings.specialItems in ['none', 'random']
         && request.resource.data.createdAtMs <= request.time.toMillis() + 60000;
       allow update, delete: if false;

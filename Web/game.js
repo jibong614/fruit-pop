@@ -12,7 +12,6 @@ const SPECIAL_ITEMS_KEY = 'fruit-pop-special-items';
 const PHYSICS_TUNING_KEY = 'fruit-pop-physics-tuning-v1';
 const SPECIAL_ITEM_TYPES = ['bomb','quake','fusion','freeze'];
 const SPECIAL_ITEM_RADIUS = 16;
-const SWITCH_UNLOCK_KEY = 'fruit-pop-switch-unlocked';
 const GAME_SAVE_KEY = 'fruit-pop-active-game-v1';
 const PROGRESS_CONFIRM_DROP_THRESHOLD = 10;
 const NICKNAME_KEY = 'fruit-pop-player-nickname';
@@ -28,7 +27,7 @@ const THEME_PRESETS = {
 };
 const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
 const BOUNCY_MAGNET_TUNING = {attraction:1.85,range:3.4,hopStage:5,hopDistance:2.7,hopCooldown:.58};
-const DEFAULT_PHYSICS_TUNING = Object.freeze({gravity:1850,weightExponent:1.5,collisionBounce:.66,magnetStrength:900});
+const DEFAULT_PHYSICS_TUNING = Object.freeze({gravity:1850,weightExponent:1.5,collisionBounce:.66,magnetStrength:900,magnetPushStrength:900});
 let physicsTuning = {...DEFAULT_PHYSICS_TUNING};
 let gameMode = 'original';
 let gameSkin = 'basic';
@@ -48,7 +47,6 @@ let configuredThemePreset = 'apricot';
 let themeBackgroundStyle = 'pattern';
 let configuredThemeBackgroundStyle = 'pattern';
 let playerNickname = '';
-let switchUnlocked = false;
 const activeSeason = (window.FRUIT_POP_SEASONS || [])
   .filter(season => season?.startsAt && Date.parse(season.startsAt) <= Date.now() && (!season.endsAt || Date.now() < Date.parse(season.endsAt)))
   .sort((a,b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))[0] || null;
@@ -62,7 +60,6 @@ try {
   const savedSpecialItems = localStorage.getItem(SPECIAL_ITEMS_KEY);
   const savedThemeBackgroundStyle = localStorage.getItem(THEME_BACKGROUND_STYLE_KEY);
   gameMode = savedGameMode === 'custom' ? 'custom' : 'original';
-  switchUnlocked = localStorage.getItem(SWITCH_UNLOCK_KEY) === 'yes' || savedSkin === 'switch';
   if(['strong','strongest'].includes(savedShakeMode)) configuredShakeMode=savedShakeMode;
   if(savedMagnetMode === 'on') configuredMagnetMode='on';
   if(savedMagnetBounceMode === 'on') configuredMagnetBounceMode='on';
@@ -70,7 +67,6 @@ try {
   if(['solid','pattern','gradient'].includes(savedThemeBackgroundStyle)) configuredThemeBackgroundStyle=savedThemeBackgroundStyle;
   if(savedSkin === 'switch'){
     preferredGameSkin = 'switch';
-    localStorage.setItem(SWITCH_UNLOCK_KEY,'yes');
   }
   gameSkin = preferredGameSkin;
   shakeMode = gameMode === 'custom' ? configuredShakeMode : 'normal';
@@ -189,19 +185,6 @@ const rankChain = document.querySelector('#rank-chain');
 const switchDailyList = document.querySelector('#switch-daily-list');
 let switchDailyEntries=[],switchDailyEntriesMode='',switchDailyRequest=0,switchDailyWaitingForFirebase=false;
 const evolution = document.querySelector('#evolution');
-const switchEvolution = document.createElement('img');
-switchEvolution.className = 'evolution-art';
-switchEvolution.alt = '';
-switchEvolution.hidden = true;
-switchEvolution.addEventListener('load', updateEvolutionArt);
-switchEvolution.addEventListener('error', updateEvolutionArt);
-evolution.append(switchEvolution);
-
-function updateEvolutionArt(){
-  const visible = gameSkin === 'switch' && switchEvolution.complete && switchEvolution.naturalWidth > 0;
-  switchEvolution.hidden = !visible;
-  evolution.classList.toggle('has-evolution-art',visible);
-}
 let bestChain = 0;
 let currentDrop = null;
 const COMBO_WINDOW = .84;
@@ -221,6 +204,7 @@ try {
     if(Number.isFinite(savedPhysics.weightExponent)) physicsTuning.weightExponent=Math.round(Math.max(.5,Math.min(3.5,savedPhysics.weightExponent))*10)/10;
     if(Number.isFinite(savedPhysics.collisionBounce)) physicsTuning.collisionBounce=Math.round(Math.max(0,Math.min(2,savedPhysics.collisionBounce))*50)/50;
     if(Number.isFinite(savedPhysics.magnetStrength)) physicsTuning.magnetStrength=Math.round(Math.max(0,Math.min(6000,savedPhysics.magnetStrength))/50)*50;
+    if(Number.isFinite(savedPhysics.magnetPushStrength)) physicsTuning.magnetPushStrength=Math.round(Math.max(0,Math.min(6000,savedPhysics.magnetPushStrength))/50)*50;
   }
 } catch {}
 let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, overflowCritical, ended, shake, bag;
@@ -316,6 +300,7 @@ function reset(){
   bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
   magnetBouncePairs=new WeakMap();magnetHopReadyAt=new WeakMap();
   dropCount=0;
+  lastSavedClock=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
   currentDrop=null; bestChain=0; overflowWarning=false; overflowCritical=false; overflowCriticalRelease=0; overflowWarningEnter=0; overflowWarningRelease=0;
   scoreSubmittedForRun=false;
@@ -357,6 +342,7 @@ function restoreGameState(value){
   active=value.active; next=value.next; aim=Number.isFinite(value.aim)?clamp(value.aim,LEFT,RIGHT):W/2;
   dropCount=Number.isInteger(value.dropCount)?Math.max(0,value.dropCount):0;
   clock=Number.isFinite(value.clock)?Math.max(0,value.clock):0;
+  lastSavedClock=clock;
   readyAt=Number.isFinite(value.readyAt)?value.readyAt:clock;
   overflow=Number.isFinite(value.overflow)?Math.max(0,value.overflow):0;
   combo=Number.isFinite(value.combo)?value.combo:0;
@@ -476,6 +462,7 @@ function applyFruitMagnets(dt){
   if(!seasonMagnetActive && !(gameMode==='custom' && magnetMode==='on') && !bouncingMagnet) return;
   const tuning=bouncingMagnet?BOUNCY_MAGNET_TUNING:null;
   const attraction=activePhysicsTuning().magnetStrength*(tuning?.attraction||1);
+  const pushStrength=gameMode==='custom' && attraction>0 ? physicsTuning.magnetPushStrength : 0;
   const rangeScale=tuning?.range||2.8;
   for(let i=0;i<bodies.length;i++){
     const a=bodies[i];
@@ -489,6 +476,31 @@ function applyFruitMagnets(dt){
       const falloff=1-distance/range;
       const acceleration=attraction*falloff*falloff/Math.sqrt(Math.max(.55,a.r/30));
       const impulse=acceleration*dt/distance;
+      if(pushStrength>0 && distance<(a.r+b.r)*2.35){
+        let blocker=null,blockerDistance=Infinity,blockerSide=1;
+        const axisX=dx/distance,axisY=dy/distance;
+        for(const candidate of bodies){
+          if(candidate.level===a.level || candidate.dead || candidate.frozenUntil>clock) continue;
+          const offsetX=candidate.x-a.x,offsetY=candidate.y-a.y;
+          const along=offsetX*axisX+offsetY*axisY;
+          if(along<=a.r*.35 || along>=distance-b.r*.35) continue;
+          const sideOffset=offsetX*axisY-offsetY*axisX;
+          const clearance=candidate.r+Math.min(a.r,b.r)*.28;
+          const sideDistance=Math.abs(sideOffset);
+          if(sideDistance>=clearance || sideDistance>=blockerDistance) continue;
+          blocker=candidate;
+          blockerDistance=sideDistance;
+          blockerSide=sideOffset<0?1:-1;
+        }
+        if(blocker){
+          const sideX=-axisY*blockerSide,sideY=axisX*blockerSide;
+          const clearance=blocker.r+Math.min(a.r,b.r)*.28;
+          const pressure=pushStrength*(1-blockerDistance/clearance)/Math.sqrt(Math.max(.55,blocker.r/30));
+          blocker.vx+=sideX*pressure*dt;
+          blocker.vy+=sideY*pressure*dt;
+          blocker.ground=false;
+        }
+      }
       const settledA=a.ground||Math.abs(a.vy)<30;
       const settledB=b.ground||Math.abs(b.vy)<30;
       a.vx+=dx*impulse;a.vy+=dy*impulse;
@@ -663,8 +675,8 @@ function paintSpecialItemHint(c,x,y,type){
   c.fill();c.stroke();
   c.beginPath();c.moveTo(attachX,top+height*.52-5);c.lineTo(onRight?x+18:x-18,y);c.lineTo(attachX,top+height*.52+5);c.closePath();c.fillStyle='#fff8e8';c.fill();c.stroke();
   c.fillStyle='#68482e';c.textAlign='center';c.textBaseline='middle';
-  c.font='800 14px Jua, sans-serif';c.fillText(descriptions[0],left+width/2,top+15);
-  c.font='650 12px Jua, sans-serif';c.fillText(descriptions[1],left+width/2,top+33);
+  c.font='14px DNFBitBitv2, sans-serif';c.fillText(descriptions[0],left+width/2,top+15);
+  c.font='12px DNFBitBitv2, sans-serif';c.fillText(descriptions[1],left+width/2,top+33);
   c.restore();
 }
 function detonateSpecialItem(item,target=null){
@@ -1091,7 +1103,7 @@ function render(){
       else ellipse(gfx,px,py,p.size,p.size*.7,f.color);
     });
     gfx.globalAlpha=Math.min(1,(.72-v)*4);
-    gfx.textAlign='center';gfx.font=f.streak>1?'900 24px Jua':'800 17px Jua';
+    gfx.textAlign='center';gfx.font=f.streak>1?'24px DNFBitBitv2':'17px DNFBitBitv2';
     gfx.lineWidth=5;gfx.strokeStyle='#302040';gfx.fillStyle='#ffe394';
     const message=f.message||(f.streak>1?f.streak+'연쇄!  +'+scoreFormat.format(f.gain):'+'+scoreFormat.format(f.gain));
     const tx=clamp(f.x,72,W-72),ty=Math.max(28,f.y-f.r-9-v*40);
@@ -1160,17 +1172,29 @@ document.querySelector('#again').addEventListener('click',()=>{
   unlockAudio();
   game.focus();
 });
-fruit.forEach((item,index)=>{
-  const icon=document.createElement('img');
-  const angle = (-58 + index * 295 / (fruit.length - 1)) * Math.PI / 180;
-  icon.dataset.fruitLevel = index;
-  icon.addEventListener('error',()=>useBasicFruitIcon(icon));
-  setFruitIcon(icon);
-  icon.alt=item.name;
-  icon.style.left=(50+36.5*Math.cos(angle))+'%';
-  icon.style.top=(50+36.5*Math.sin(angle))+'%';
-  evolution.append(icon);
-});
+// Radial midpoints of the PNG's band, measured from its center at (600, 630).
+const switchRingRadii = [368.5, 364.5, 363.5, 357.5, 354.5, 361, 360, 359.5, 360.5, 357.5, 386.5];
+function addEvolutionFruits(ring){
+  fruit.forEach((item,index)=>{
+    const icon=document.createElement('img');
+    // The basic SVG places its chevrons halfway between 30-degree steps.
+    const basicAngle = (-60 + index * 30) * Math.PI / 180;
+    icon.dataset.fruitLevel = index;
+    icon.addEventListener('error',()=>useBasicFruitIcon(icon));
+    setFruitIcon(icon);
+    icon.alt=item.name;
+    icon.style.left = 'var(--ring-x, ' + (50 + 36 * Math.cos(basicAngle)) + '%)';
+    icon.style.top = 'var(--ring-y, ' + (50 + 36 * Math.sin(basicAngle)) + '%)';
+    if(ring === evolution){
+      const angle = (-58 + index * 295 / (fruit.length - 1)) * Math.PI / 180;
+      const radius = switchRingRadii[index] * 135 / 1254;
+      icon.style.setProperty('--switch-ring-x', (50 + radius * Math.cos(angle)) + '%');
+      icon.style.setProperty('--switch-ring-y', (50 + radius * Math.sin(angle)) + '%');
+    }
+    ring.append(icon);
+  });
+}
+addEvolutionFruits(evolution);
 function startFreshGame({closeResumePrompt=false}={}){
   reset();
   gameRunning = true;
@@ -1230,7 +1254,8 @@ const physicsControls = {
   gravity:{input:document.querySelector('#physics-gravity'),output:document.querySelector('#physics-gravity-value'),format:value=>scoreFormat.format(value)},
   weightExponent:{input:document.querySelector('#physics-weight'),output:document.querySelector('#physics-weight-value'),format:value=>Number(value).toFixed(1)},
   collisionBounce:{input:document.querySelector('#physics-bounce'),output:document.querySelector('#physics-bounce-value'),format:value=>Number(value).toFixed(2)},
-  magnetStrength:{input:document.querySelector('#physics-magnet'),output:document.querySelector('#physics-magnet-value'),format:value=>scoreFormat.format(value)}
+  magnetStrength:{input:document.querySelector('#physics-magnet'),output:document.querySelector('#physics-magnet-value'),format:value=>scoreFormat.format(value)},
+  magnetPushStrength:{input:document.querySelector('#physics-magnet-push'),output:document.querySelector('#physics-magnet-push-value'),format:value=>scoreFormat.format(value)}
 };
 for(const control of Object.values(physicsControls)){
   control.range=control.input.parentElement;
@@ -1314,10 +1339,6 @@ const themeInputs = {
   box:document.querySelector('#theme-box'),
   elements:document.querySelector('#theme-elements')
 };
-const skinPasswordForm = document.querySelector('#skin-password-form');
-const skinPassword = document.querySelector('#skin-password');
-const skinPasswordError = document.querySelector('#skin-password-error');
-
 function blendHex(first,second,amount){
   const a=first.match(/[0-9a-f]{2}/gi).map(n=>parseInt(n,16));
   const b=second.match(/[0-9a-f]{2}/gi).map(n=>parseInt(n,16));
@@ -1391,9 +1412,7 @@ function applyGameSkin(){
       item.worriedSprite.src = 'assets/fruits/worried/' + filename;
     }
     dropCloudSprite.src = 'assets/drop-cloud.svg';
-    switchEvolution.src = 'assets/skins/switch/evolution.png';
   }
-  updateEvolutionArt();
   document.querySelectorAll('[data-fruit-level]').forEach(setFruitIcon);
   if(gameRunning) updateHud();
 }
@@ -1440,43 +1459,9 @@ function changeGameMode(mode){
   refreshSwitchDailyRanking();
   if(gameRunning){setBrowserMusicTrack();saveGameState();}
 }
-function closeSkinPassword(){
-  skinPasswordForm.reset();
-  skinPasswordForm.hidden = true;
-  skinPasswordError.hidden = true;
-  skinPassword.removeAttribute('aria-invalid');
-}
 for(const choice of skinChoices){
-  choice.addEventListener('change',()=>{
-    if(choice.value === 'basic' || switchUnlocked){
-      closeSkinPassword();
-      chooseGameSkin(choice.value);
-      return;
-    }
-    for(const radio of skinChoices) radio.checked = radio.value === gameSkin;
-    skinPasswordForm.hidden = false;
-    skinPassword.focus();
-  });
+  choice.addEventListener('change',()=>{if(choice.checked) chooseGameSkin(choice.value);});
 }
-skinPasswordForm.addEventListener('submit',event=>{
-  event.preventDefault();
-  if(skinPassword.value !== 'jihyun'){
-    skinPasswordError.hidden = false;
-    skinPassword.setAttribute('aria-invalid','true');
-    skinPassword.select();
-    return;
-  }
-  switchUnlocked = true;
-  try {localStorage.setItem(SWITCH_UNLOCK_KEY,'yes')} catch {}
-  chooseGameSkin('switch');
-  closeSkinPassword();
-  skinChoices[1].focus();
-});
-document.querySelector('#skin-cancel').addEventListener('click',()=>{
-  closeSkinPassword();
-  skinChoices[0].focus();
-});
-settingsDialog.addEventListener('close',closeSkinPassword);
 applyThemeColors();
 applyGameSkin();
 syncGameModeSettings();
@@ -1921,24 +1906,49 @@ async function refreshRankings(period=selectedRankingPeriod,mode=selectedRanking
 }
 function openRankings(){
   if(!rankingDialog.open) rankingDialog.showModal();
-  refreshRankings(selectedRankingPeriod);
+  refreshRankings(selectedRankingPeriod,gameMode);
+  retryPendingScores();
 }
 function submitScoreRecord(finalScore,nickname){
   const record={
     id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    nickname,score:finalScore,createdAt:Date.now(),gameMode,
-    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,magnetBounceMode,specialItems:specialItemMode}:null
+    nickname,score:finalScore,createdAt:Date.now(),gameMode,pending:true,
+    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,magnetBounceMode,magnetPushStrength:physicsTuning.magnetPushStrength,specialItems:specialItemMode}:null
   };
   const records=loadLocalScores();
   records.push(record);
   try {localStorage.setItem('fruit-pop-score-history-v1',JSON.stringify(records.slice(-500)))} catch {}
-  const saveToFirebase=()=>{
-    if(!window.fruitPopLeaderboard?.submitScore) return;
-    Promise.resolve(window.fruitPopLeaderboard.submitScore(record)).catch(error=>console.warn('Firebase 점수 저장에 실패했습니다.',error));
-  };
-  if(window.fruitPopLeaderboard?.submitScore) saveToFirebase();
-  else window.addEventListener('fruit-pop-leaderboard-ready',saveToFirebase,{once:true});
+  uploadScore(record);
 }
+const uploadingScores=new Set();
+async function uploadScore(record){
+  const service=window.fruitPopLeaderboard;
+  if(!service?.submitScore || uploadingScores.has(record.id)) return;
+  uploadingScores.add(record.id);
+  try {
+    await service.submitScore(record);
+    const records=loadLocalScores();
+    const saved=records.find(item=>item.id===record.id);
+    if(saved){
+      delete saved.pending;
+      localStorage.setItem('fruit-pop-score-history-v1',JSON.stringify(records));
+    }
+    if(rankingDialog.open && selectedRankingMode===record.gameMode) refreshRankings();
+    if(gameSkin==='switch' && gameMode===record.gameMode) refreshSwitchDailyRanking();
+  } catch(error){
+    console.warn('점수 전송 대기 중',error);
+  } finally {
+    uploadingScores.delete(record.id);
+  }
+}
+function retryPendingScores(){
+  for(const record of loadLocalScores()){
+    if(record.pending===true && record.id) uploadScore(record);
+  }
+}
+window.addEventListener('online',retryPendingScores);
+window.addEventListener('fruit-pop-leaderboard-ready',retryPendingScores);
+if(window.fruitPopLeaderboard) retryPendingScores();
 for(const button of document.querySelectorAll('[data-ranking-period]')) button.addEventListener('click',()=>refreshRankings(button.dataset.rankingPeriod));
 for(const button of document.querySelectorAll('[data-ranking-mode]')) button.addEventListener('click',()=>refreshRankings(selectedRankingPeriod,button.dataset.rankingMode));
 document.querySelector('#ranking-detail-close').addEventListener('click',()=>{rankingDetail.hidden=true;});
@@ -1953,6 +1963,21 @@ document.querySelector('#show-help').addEventListener('click', ()=>{
   menuInfoTitle.textContent='게임 방법';
   menuInfoText.innerHTML='<p class="help-intro">떨어뜨린 과일이 같은 종류끼리 닿으면 한 단계 큰 과일로 합쳐져요. 같은 과일을 모아 수박을 만들어 보세요.</p><div class="help-fruits" aria-label="작은 과일부터 큰 과일까지 성장 순서"></div><p class="help-rule">과일을 놓을 위치를 정해 클릭하거나 터치하세요. 박스 위로 과일이 넘치면 게임이 끝나요.</p><details class="help-scoring"><summary>점수 계산</summary><ul><li>합체하는 과일의 단계가 기본 점수예요. 체리 2개는 1점, 사과 2개는 6점이에요.</li><li>빠르게 연속 합체하면 1점부터 최대 5점까지 추가돼요.</li><li>한 번의 낙하로 합체가 이어지면 2단에서 15점, 4단에서 40점의 연쇄 보너스를 받아요.</li><li>멜론을 만들면 50점, 수박을 만들면 100점이 추가돼요. 수박 두 개가 만나면 둘 다 사라지고 점수를 얻어요.</li></ul></details>';
   const fruitRow=menuInfoText.querySelector('.help-fruits');
+  if(gameSkin==='basic'){
+    const figure=document.createElement('figure');
+    figure.className='help-evolution';
+    const ring=document.createElement('div');
+    ring.className='evolution-ring';
+    ring.setAttribute('role','group');
+    ring.setAttribute('aria-label','시계 방향으로 보는 과일 성장 순서');
+    addEvolutionFruits(ring);
+    const caption=document.createElement('figcaption');
+    caption.textContent='체리부터 시계 방향으로, 수박까지 자라요.';
+    figure.append(ring,caption);
+    fruitRow.replaceWith(figure);
+    menuInfo.showModal();
+    return;
+  }
   fruit.forEach(({name},index)=>{
     const item=document.createElement('span');
     const icon=document.createElement('img');
