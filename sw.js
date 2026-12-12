@@ -1,16 +1,16 @@
-const CACHE_NAME = 'fruit-pop-shell-v100';
+const CACHE_NAME = 'fruit-pop-shell-v120';
 const SHELL = [
   './assets/seasons/ribbon.png', './assets/seasons/magnet.png',
   './', './index.html', './styles.css', './fruit-config.js', './season-config.js', './app-version.js', './game.js', './firebase-config.js', './firebase-leaderboard.js', './pwa.js',
   './manifest.webmanifest', './assets/pwa-icon.svg', './assets/menu-background.png', './assets/skin-preview-basic.svg', './assets/skin-preview-switch.svg',
-  './assets/drop-cloud.svg', './assets/skins/switch/bubble.png', './assets/skins/switch/evolution.png',
+  './assets/evolution_ring_BC.svg', './assets/drop-cloud.svg', './assets/skins/switch/bubble.png', './assets/skins/switch/growth-arrow.png',
   './assets/fruits/Apple.svg', './assets/fruits/Cherry.svg', './assets/fruits/Peach.svg', './assets/fruits/Strawberry.svg',
   './assets/fruits/Grapes.svg', './assets/fruits/Dekopon.svg', './assets/fruits/Persimmon.svg', './assets/fruits/Asian Pear.svg',
   './assets/fruits/Pineapple.svg', './assets/fruits/Melon.svg', './assets/fruits/Watermelon.svg',
   './assets/fruits/worried/Apple.svg', './assets/fruits/worried/Cherry.svg', './assets/fruits/worried/Peach.svg', './assets/fruits/worried/Strawberry.svg',
   './assets/fruits/worried/Grapes.svg', './assets/fruits/worried/Dekopon.svg', './assets/fruits/worried/Persimmon.svg', './assets/fruits/worried/Asian Pear.svg',
   './assets/fruits/worried/Pineapple.svg', './assets/fruits/worried/Melon.svg', './assets/fruits/worried/Watermelon.svg',
-  './assets/fonts/Jua-Regular.ttf', './assets/fonts/OFL.txt',
+  './assets/fonts/DNFBitBitv2.otf', './assets/fonts/DNFBitBitv2-LICENSE.txt',
   './assets/bg-music-license.txt', './assets/bgm-basic.mp3', './assets/bgm-switch.mp3', './assets/fruit-launch-04.wav'
 ];
 

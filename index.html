@@ -16,21 +16,21 @@
 </head>
 <body>
 <section id="start-menu" class="start-menu" aria-labelledby="menu-title">
-  <div id="season-notice" class="season-notice" hidden>
-    <button id="season-notice-button" class="season-notice-button" type="button" aria-expanded="false" aria-controls="season-notice-tooltip">
-      <img class="season-icon" alt="" hidden>
-      <span class="season-notice-heading">시즌 1 효과</span>
-      <span class="season-notice-title">강력한 자석</span>
-    </button>
-    <div id="season-notice-tooltip" class="season-notice-tooltip" role="tooltip" hidden></div>
-  </div>
-  <div class="start-menu-tools">
-    <div class="install-tool">
+  <header class="start-menu-header">
+    <div id="season-notice" class="season-notice" hidden>
+      <button id="season-notice-button" class="season-notice-button" type="button" aria-expanded="false" aria-controls="season-notice-tooltip">
+        <img class="season-icon" alt="" hidden>
+        <span class="season-notice-heading">시즌 1 효과</span>
+        <span class="season-notice-title">자석 모드</span>
+      </button>
+      <div id="season-notice-tooltip" class="season-notice-tooltip" role="tooltip" hidden></div>
+    </div>
+    <div class="start-menu-tools">
       <button id="install-game" class="settings-trigger install-trigger" type="button" aria-label="홈화면 추가하기" title="홈화면 추가하기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10 5h4M11 18.5h2M12 8v6m-2.5-2.5L12 14l2.5-2.5"/></svg></button>
       <span id="install-hint" class="install-hint" role="note">홈화면에 추가하면 앱처럼 바로 열려요.</span>
+      <button class="settings-trigger" type="button" data-open-settings aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.5 2.5 1.5.9 2.4-.8 2 3.4-1.8 1.7v1.8l1.8 1.7-2 3.4-2.4-.8-1.5.9L14 21h-4l-.5-2.5-1.5-.9-2.4.8-2-3.4 1.8-1.7v-1.8L3.6 9.8l2-3.4 2.4.8 1.5-.9L10 3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
     </div>
-    <button class="settings-trigger" type="button" data-open-settings aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.5 2.5 1.5.9 2.4-.8 2 3.4-1.8 1.7v1.8l1.8 1.7-2 3.4-2.4-.8-1.5.9L14 21h-4l-.5-2.5-1.5-.9-2.4.8-2-3.4 1.8-1.7v-1.8L3.6 9.8l2-3.4 2.4.8 1.5-.9L10 3Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
-  </div>
+  </header>
   <div class="menu-content">
     <h1 id="menu-title">과일 <span>팡!</span></h1>
     <form id="nickname-form" class="nickname-form" novalidate>
@@ -45,7 +45,7 @@
       <button id="show-help" type="button">게임 방법</button>
     </div>
   </div>
-  <small id="app-version" class="app-version" aria-label="앱 버전">V1.0.32</small>
+  <small id="app-version" class="app-version" aria-label="앱 버전"></small>
 </section>
 <dialog id="resume-prompt" class="resume-prompt" aria-labelledby="resume-prompt-title">
   <h2 id="resume-prompt-title">이전에 하던 게임이 있습니다.</h2>
@@ -121,15 +121,6 @@
       <span class="skin-choice-title">스위치</span>
       <span class="skin-choice-description">따뜻한 배경과 물풍선 UI</span>
     </label>
-    <form id="skin-password-form" hidden>
-      <label for="skin-password">스위치 모드 비밀번호</label>
-      <input id="skin-password" type="password" autocomplete="off" required aria-describedby="skin-password-error">
-      <p id="skin-password-error" role="alert" hidden>비밀번호가 맞지 않아요.</p>
-      <div class="skin-form-actions">
-        <button id="skin-cancel" type="button">취소</button>
-        <button type="submit">확인</button>
-      </div>
-    </form>
   </fieldset>
   <fieldset id="basic-theme-options" class="theme-options">
     <legend>테마별 컬러</legend>
@@ -293,17 +284,6 @@
 <section class="next-card"><h2>다음</h2><canvas id="next" width="128" height="128" role="img"></canvas></section>
 <section class="evolution-card"><h2>진화의 고리</h2>
 <div id="evolution" class="evolution-ring" role="group" aria-label="시계 방향으로 보는 과일 성장 순서">
-  <svg class="evolution-arrow" viewBox="0 0 200 200" aria-hidden="true">
-    <defs>
-      <linearGradient id="evolution-tint" x1="0%" y1="20%" x2="90%" y2="72%">
-        <stop stop-color="#91d48b" stop-opacity=".92"/>
-        <stop offset=".58" stop-color="#deedab" stop-opacity=".8"/>
-        <stop offset="1" stop-color="#fff0b2" stop-opacity=".75"/>
-      </linearGradient>
-    </defs>
-    <path class="evolution-arrow-rim" d="M139 38 A73 73 0 1 1 60 39 M46 22 L90 17 L77 59"/>
-    <path d="M139 38 A73 73 0 1 1 60 39 M46 22 L90 17 L77 59"/>
-  </svg>
 </div></section>
 </aside>
 </div>
