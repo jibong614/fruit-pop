@@ -2156,6 +2156,14 @@ body[data-game-skin="basic"][data-theme-background-style="gradient"] #game-scree
   #game-screen .center-stage { grid-row: 3; }
 }
 
+/* Hide the evolution guide on Switch portrait layouts and reclaim its row. */
+@media (orientation: portrait) {
+  body[data-game-skin="switch"] #game-screen { --details-height: 0px; }
+  body[data-game-skin="switch"] #game-screen .evolution-card { display: none !important; }
+  body[data-game-skin="switch"] #game-screen .game-layout { grid-template-rows: var(--hud-height) minmax(0, 1fr); }
+  body[data-game-skin="switch"] #game-screen .center-stage { grid-row: 2; }
+}
+
 /* Keep the live daily ranking in the compact Switch panels too. */
 @media (width < 1050px), (height < 690px), (aspect-ratio < 1.15) {
   #game-screen .ranking-card { width: min(100%, 200px); }
