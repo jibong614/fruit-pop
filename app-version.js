@@ -1,1 +1,1 @@
-window.FRUIT_POP_VERSION = '1.1.12';
+window.FRUIT_POP_VERSION = '1.1.15';

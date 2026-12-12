@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fruit-pop-shell-v123';
+const CACHE_NAME = 'fruit-pop-shell-v126';
 const SHELL = [
   './assets/seasons/ribbon.png', './assets/seasons/magnet.png',
   './', './index.html', './styles.css', './fruit-config.js', './season-config.js', './app-version.js', './game.js', './firebase-config.js', './firebase-leaderboard.js', './pwa.js',
@@ -19,7 +19,7 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(freshShell)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('fruit-pop-shell-') && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   const request = event.request;

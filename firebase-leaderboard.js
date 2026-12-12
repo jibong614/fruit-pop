@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  addDoc, collection, getDocs, getFirestore, limit, orderBy, query, where
+  doc, setDoc, getDocFromServer, collection, getDocs, getFirestore, limit, orderBy, query, where
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -36,7 +36,7 @@ const leaderboard = {
     const score = Math.max(0, Math.min(999999999, Math.floor(Number(record.score) || 0)));
     const nickname = String(record.nickname || '').trim().replace(/\s+/g, ' ').slice(0, 16);
     if (!nickname) throw new Error('닉네임이 비어 있어 점수를 저장하지 못했습니다.');
-    const createdAtMs = Date.now();
+    const createdAtMs = record.createdAt;
     const keys = koreaPeriodKeys(createdAtMs);
     const isCustom = record.gameMode === 'custom';
     const scoreRecord = {
@@ -47,7 +47,16 @@ const leaderboard = {
       ...keys
     };
     if (isCustom) scoreRecord.settings = record.settings;
-    await addDoc(collection(db, isCustom ? 'leaderboard-custom' : 'leaderboard'), scoreRecord);
+    // A retry after an interrupted acknowledgement must not create a second score.
+    const ref = doc(db, isCustom ? 'leaderboard-custom' : 'leaderboard', record.id);
+    try {
+      await setDoc(ref, scoreRecord);
+    } catch (error) {
+      if (error.code !== 'permission-denied') throw error;
+      const existing = (await getDocFromServer(ref)).data();
+      if (existing?.uid !== user.uid || existing.createdAtMs !== createdAtMs ||
+          existing.score !== score || existing.nickname !== nickname) throw error;
+    }
   },
   async getScores(period, mode = 'original') {
     await ready;

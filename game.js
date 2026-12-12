@@ -27,7 +27,7 @@ const THEME_PRESETS = {
 };
 const DEFAULT_THEME = {background:'#fff0c8',box:'#f4e3b4',elements:'#f2d18d'};
 const BOUNCY_MAGNET_TUNING = {attraction:1.85,range:3.4,hopStage:5,hopDistance:2.7,hopCooldown:.58};
-const DEFAULT_PHYSICS_TUNING = Object.freeze({gravity:1850,weightExponent:1.5,collisionBounce:.66,magnetStrength:900});
+const DEFAULT_PHYSICS_TUNING = Object.freeze({gravity:1850,weightExponent:1.5,collisionBounce:.66,magnetStrength:900,magnetPushStrength:900});
 let physicsTuning = {...DEFAULT_PHYSICS_TUNING};
 let gameMode = 'original';
 let gameSkin = 'basic';
@@ -204,6 +204,7 @@ try {
     if(Number.isFinite(savedPhysics.weightExponent)) physicsTuning.weightExponent=Math.round(Math.max(.5,Math.min(3.5,savedPhysics.weightExponent))*10)/10;
     if(Number.isFinite(savedPhysics.collisionBounce)) physicsTuning.collisionBounce=Math.round(Math.max(0,Math.min(2,savedPhysics.collisionBounce))*50)/50;
     if(Number.isFinite(savedPhysics.magnetStrength)) physicsTuning.magnetStrength=Math.round(Math.max(0,Math.min(6000,savedPhysics.magnetStrength))/50)*50;
+    if(Number.isFinite(savedPhysics.magnetPushStrength)) physicsTuning.magnetPushStrength=Math.round(Math.max(0,Math.min(6000,savedPhysics.magnetPushStrength))/50)*50;
   }
 } catch {}
 let bodies, effects, fallingItems=[], activeItem=null, score, best = 0, active, next, aim, clock, readyAt, overflow, overflowWarning, overflowCritical, ended, shake, bag;
@@ -299,6 +300,7 @@ function reset(){
   bodies=[]; effects=[]; fallingItems=[]; activeItem=null; bag=[]; score=clock=readyAt=overflow=shake=combo=0;
   magnetBouncePairs=new WeakMap();magnetHopReadyAt=new WeakMap();
   dropCount=0;
+  lastSavedClock=0;
   aim=W/2; lastMerge=-10; ended=false; pointer=null;
   currentDrop=null; bestChain=0; overflowWarning=false; overflowCritical=false; overflowCriticalRelease=0; overflowWarningEnter=0; overflowWarningRelease=0;
   scoreSubmittedForRun=false;
@@ -340,6 +342,7 @@ function restoreGameState(value){
   active=value.active; next=value.next; aim=Number.isFinite(value.aim)?clamp(value.aim,LEFT,RIGHT):W/2;
   dropCount=Number.isInteger(value.dropCount)?Math.max(0,value.dropCount):0;
   clock=Number.isFinite(value.clock)?Math.max(0,value.clock):0;
+  lastSavedClock=clock;
   readyAt=Number.isFinite(value.readyAt)?value.readyAt:clock;
   overflow=Number.isFinite(value.overflow)?Math.max(0,value.overflow):0;
   combo=Number.isFinite(value.combo)?value.combo:0;
@@ -459,6 +462,7 @@ function applyFruitMagnets(dt){
   if(!seasonMagnetActive && !(gameMode==='custom' && magnetMode==='on') && !bouncingMagnet) return;
   const tuning=bouncingMagnet?BOUNCY_MAGNET_TUNING:null;
   const attraction=activePhysicsTuning().magnetStrength*(tuning?.attraction||1);
+  const pushStrength=gameMode==='custom' && attraction>0 ? physicsTuning.magnetPushStrength : 0;
   const rangeScale=tuning?.range||2.8;
   for(let i=0;i<bodies.length;i++){
     const a=bodies[i];
@@ -472,6 +476,31 @@ function applyFruitMagnets(dt){
       const falloff=1-distance/range;
       const acceleration=attraction*falloff*falloff/Math.sqrt(Math.max(.55,a.r/30));
       const impulse=acceleration*dt/distance;
+      if(pushStrength>0 && distance<(a.r+b.r)*2.35){
+        let blocker=null,blockerDistance=Infinity,blockerSide=1;
+        const axisX=dx/distance,axisY=dy/distance;
+        for(const candidate of bodies){
+          if(candidate.level===a.level || candidate.dead || candidate.frozenUntil>clock) continue;
+          const offsetX=candidate.x-a.x,offsetY=candidate.y-a.y;
+          const along=offsetX*axisX+offsetY*axisY;
+          if(along<=a.r*.35 || along>=distance-b.r*.35) continue;
+          const sideOffset=offsetX*axisY-offsetY*axisX;
+          const clearance=candidate.r+Math.min(a.r,b.r)*.28;
+          const sideDistance=Math.abs(sideOffset);
+          if(sideDistance>=clearance || sideDistance>=blockerDistance) continue;
+          blocker=candidate;
+          blockerDistance=sideDistance;
+          blockerSide=sideOffset<0?1:-1;
+        }
+        if(blocker){
+          const sideX=-axisY*blockerSide,sideY=axisX*blockerSide;
+          const clearance=blocker.r+Math.min(a.r,b.r)*.28;
+          const pressure=pushStrength*(1-blockerDistance/clearance)/Math.sqrt(Math.max(.55,blocker.r/30));
+          blocker.vx+=sideX*pressure*dt;
+          blocker.vy+=sideY*pressure*dt;
+          blocker.ground=false;
+        }
+      }
       const settledA=a.ground||Math.abs(a.vy)<30;
       const settledB=b.ground||Math.abs(b.vy)<30;
       a.vx+=dx*impulse;a.vy+=dy*impulse;
@@ -1225,7 +1254,8 @@ const physicsControls = {
   gravity:{input:document.querySelector('#physics-gravity'),output:document.querySelector('#physics-gravity-value'),format:value=>scoreFormat.format(value)},
   weightExponent:{input:document.querySelector('#physics-weight'),output:document.querySelector('#physics-weight-value'),format:value=>Number(value).toFixed(1)},
   collisionBounce:{input:document.querySelector('#physics-bounce'),output:document.querySelector('#physics-bounce-value'),format:value=>Number(value).toFixed(2)},
-  magnetStrength:{input:document.querySelector('#physics-magnet'),output:document.querySelector('#physics-magnet-value'),format:value=>scoreFormat.format(value)}
+  magnetStrength:{input:document.querySelector('#physics-magnet'),output:document.querySelector('#physics-magnet-value'),format:value=>scoreFormat.format(value)},
+  magnetPushStrength:{input:document.querySelector('#physics-magnet-push'),output:document.querySelector('#physics-magnet-push-value'),format:value=>scoreFormat.format(value)}
 };
 for(const control of Object.values(physicsControls)){
   control.range=control.input.parentElement;
@@ -1876,24 +1906,49 @@ async function refreshRankings(period=selectedRankingPeriod,mode=selectedRanking
 }
 function openRankings(){
   if(!rankingDialog.open) rankingDialog.showModal();
-  refreshRankings(selectedRankingPeriod);
+  refreshRankings(selectedRankingPeriod,gameMode);
+  retryPendingScores();
 }
 function submitScoreRecord(finalScore,nickname){
   const record={
     id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`,
-    nickname,score:finalScore,createdAt:Date.now(),gameMode,
-    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,magnetBounceMode,specialItems:specialItemMode}:null
+    nickname,score:finalScore,createdAt:Date.now(),gameMode,pending:true,
+    settings:gameMode==='custom'?{skin:gameSkin,scoringMode:'unlimited',shakeMode,magnetMode,magnetBounceMode,magnetPushStrength:physicsTuning.magnetPushStrength,specialItems:specialItemMode}:null
   };
   const records=loadLocalScores();
   records.push(record);
   try {localStorage.setItem('fruit-pop-score-history-v1',JSON.stringify(records.slice(-500)))} catch {}
-  const saveToFirebase=()=>{
-    if(!window.fruitPopLeaderboard?.submitScore) return;
-    Promise.resolve(window.fruitPopLeaderboard.submitScore(record)).catch(error=>console.warn('Firebase 점수 저장에 실패했습니다.',error));
-  };
-  if(window.fruitPopLeaderboard?.submitScore) saveToFirebase();
-  else window.addEventListener('fruit-pop-leaderboard-ready',saveToFirebase,{once:true});
+  uploadScore(record);
 }
+const uploadingScores=new Set();
+async function uploadScore(record){
+  const service=window.fruitPopLeaderboard;
+  if(!service?.submitScore || uploadingScores.has(record.id)) return;
+  uploadingScores.add(record.id);
+  try {
+    await service.submitScore(record);
+    const records=loadLocalScores();
+    const saved=records.find(item=>item.id===record.id);
+    if(saved){
+      delete saved.pending;
+      localStorage.setItem('fruit-pop-score-history-v1',JSON.stringify(records));
+    }
+    if(rankingDialog.open && selectedRankingMode===record.gameMode) refreshRankings();
+    if(gameSkin==='switch' && gameMode===record.gameMode) refreshSwitchDailyRanking();
+  } catch(error){
+    console.warn('점수 전송 대기 중',error);
+  } finally {
+    uploadingScores.delete(record.id);
+  }
+}
+function retryPendingScores(){
+  for(const record of loadLocalScores()){
+    if(record.pending===true && record.id) uploadScore(record);
+  }
+}
+window.addEventListener('online',retryPendingScores);
+window.addEventListener('fruit-pop-leaderboard-ready',retryPendingScores);
+if(window.fruitPopLeaderboard) retryPendingScores();
 for(const button of document.querySelectorAll('[data-ranking-period]')) button.addEventListener('click',()=>refreshRankings(button.dataset.rankingPeriod));
 for(const button of document.querySelectorAll('[data-ranking-mode]')) button.addEventListener('click',()=>refreshRankings(selectedRankingPeriod,button.dataset.rankingMode));
 document.querySelector('#ranking-detail-close').addEventListener('click',()=>{rankingDetail.hidden=true;});
