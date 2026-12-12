@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fruit-pop-shell-v122';
+const CACHE_NAME = 'fruit-pop-shell-v123';
 const SHELL = [
   './assets/seasons/ribbon.png', './assets/seasons/magnet.png',
   './', './index.html', './styles.css', './fruit-config.js', './season-config.js', './app-version.js', './game.js', './firebase-config.js', './firebase-leaderboard.js', './pwa.js',
